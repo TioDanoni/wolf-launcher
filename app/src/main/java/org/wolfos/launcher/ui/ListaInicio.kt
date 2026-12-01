@@ -90,6 +90,8 @@ fun ListaInicio(
     acoes: AcoesApp,
     /** Muda a cada toque no Home: a lista volta para os favoritos. */
     reinicio: Int = 0,
+    /** Quantas vezes cada app foi aberto (pela chave): dentro da letra, os mais usados sobem. */
+    usos: Map<String, Int> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     var letra by remember { mutableStateOf<String?>(null) }
@@ -137,7 +139,8 @@ fun ListaInicio(
             modifier = Modifier.weight(1f).fillMaxHeight(),
         ) { l ->
             val itens = if (l == null) favoritos.map { it to false } + sugeridos.map { it to true }
-            else todos.filter { it.letra == l }.map { it to false }
+            // dentro da letra: os mais usados primeiro; empate (ou nunca aberto) fica em ordem alfabetica
+            else todos.filter { it.letra == l }.sortedByDescending { usos[it.chave] ?: 0 }.map { it to false }
             Column(Modifier.fillMaxSize()) {
                 if (l != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp)) {

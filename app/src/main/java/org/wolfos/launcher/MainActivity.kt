@@ -634,6 +634,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                             tocando = musica?.pacote?.takeIf { musica?.tocando == true },
                             acoes = acoesApp,
                             reinicio = home,
+                            usos = remember(usoMudou) { vm.uso.totais() },
                         )
                     },
                     clima = clima,
