@@ -155,7 +155,7 @@ data class DiaPrevisto(val data: java.time.LocalDate, val codigo: Int, val maxim
 @Immutable
 data class HoraPrevista(val hora: java.time.LocalDateTime, val graus: Int, val codigo: Int, val dia: Boolean, val chuva: Int)
 
-/** A previsao completa: as proximas horas, os 7 dias e o nascer/por do sol de hoje. */
+/** A previsao completa: as proximas horas, os 7 dias, o sol de hoje e os detalhes de agora. */
 @Immutable
 data class Semana(
     val cidade: String,
@@ -163,14 +163,36 @@ data class Semana(
     val dias: List<DiaPrevisto>,
     val nascer: java.time.LocalDateTime?,
     val por: java.time.LocalDateTime?,
+    val sensacao: Int? = null,
+    val umidade: Int? = null,
+    /** km/h (ou mph, com Fahrenheit). */
+    val vento: Int? = null,
+    val uv: Int? = null,
+    /** Quando foi baixada (ms). */
+    val quando: Long = 0L,
 )
 
-/** A previsao da semana, pelo Open-Meteo (so quando a pessoa abre o clima). */
+private fun prefsSemana(c: Context) = c.getSharedPreferences("tempo_semana", Context.MODE_PRIVATE)
+
+/**
+ * A previsao da semana guardada no celular (abre na hora, sem esperar a internet). As
+ * horas que ja passaram ficam de fora. Nula se nunca baixou ou se a cidade mudou.
+ */
+fun Tempo.semanaGuardada(c: Context): Semana? = runCatching {
+    val p = prefsSemana(c)
+    val texto = p.getString("json", null) ?: return null
+    val cidade = cidade(c) ?: return null
+    if (p.getString("cidade", null) != "${cidade.lat},${cidade.lon}" || p.getBoolean("fahrenheit", false) != fahrenheit(c)) return null
+    lerSemana(JSONObject(texto), cidade.nome, p.getLong("quando", 0L))
+}.getOrNull()
+
+/** Baixa a previsao da semana do Open-Meteo e guarda (para a proxima vez abrir na hora). */
 suspend fun Tempo.semana(c: Context): Semana? = withContext(Dispatchers.IO) {
     val cidade = cidade(c) ?: return@withContext null
     runCatching {
-        val f = if (fahrenheit(c)) "&temperature_unit=fahrenheit" else ""
+        val f = if (fahrenheit(c)) "&temperature_unit=fahrenheit&wind_speed_unit=mph" else ""
         val url = "https://api.open-meteo.com/v1/forecast?latitude=${cidade.lat}&longitude=${cidade.lon}" +
+            "&current=apparent_temperature,relative_humidity_2m,wind_speed_10m,uv_index" +
             "&hourly=temperature_2m,weather_code,is_day,precipitation_probability" +
             "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset" +
             "&timezone=auto&forecast_days=7$f"
@@ -179,40 +201,60 @@ suspend fun Tempo.semana(c: Context): Semana? = withContext(Dispatchers.IO) {
             readTimeout = 15_000
             setRequestProperty("User-Agent", "WolfLauncher")
         }
-        val j = try {
-            JSONObject(con.inputStream.bufferedReader().readText())
+        val texto = try {
+            con.inputStream.bufferedReader().readText()
         } finally {
             con.disconnect()
         }
-        val h = j.getJSONObject("hourly")
-        val agora = java.time.LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
-        val tempos = h.getJSONArray("time")
-        val horas = (0 until tempos.length()).map { i ->
-            HoraPrevista(
-                java.time.LocalDateTime.parse(tempos.getString(i)),
-                h.getJSONArray("temperature_2m").getDouble(i).roundToInt(),
-                h.getJSONArray("weather_code").getInt(i),
-                h.getJSONArray("is_day").getInt(i) == 1,
-                h.optJSONArray("precipitation_probability")?.optInt(i) ?: 0,
-            )
-        }.filter { !it.hora.isBefore(agora) }.take(24)
-        val d = j.getJSONObject("daily")
-        val datas = d.getJSONArray("time")
-        val dias = (0 until datas.length()).map { i ->
-            DiaPrevisto(
-                java.time.LocalDate.parse(datas.getString(i)),
-                d.getJSONArray("weather_code").getInt(i),
-                d.getJSONArray("temperature_2m_max").getDouble(i).roundToInt(),
-                d.getJSONArray("temperature_2m_min").getDouble(i).roundToInt(),
-                d.optJSONArray("precipitation_probability_max")?.optInt(i) ?: 0,
-            )
-        }
-        Semana(
-            cidade.nome,
-            horas,
-            dias,
-            runCatching { java.time.LocalDateTime.parse(d.getJSONArray("sunrise").getString(0)) }.getOrNull(),
-            runCatching { java.time.LocalDateTime.parse(d.getJSONArray("sunset").getString(0)) }.getOrNull(),
-        )
+        val agora = System.currentTimeMillis()
+        prefsSemana(c).edit()
+            .putString("json", texto)
+            .putString("cidade", "${cidade.lat},${cidade.lon}")
+            .putBoolean("fahrenheit", fahrenheit(c))
+            .putLong("quando", agora)
+            .apply()
+        lerSemana(JSONObject(texto), cidade.nome, agora)
     }.getOrNull()
+}
+
+private fun lerSemana(j: JSONObject, cidade: String, quando: Long): Semana {
+    val h = j.getJSONObject("hourly")
+    val agora = java.time.LocalDateTime.now().withMinute(0).withSecond(0).withNano(0)
+    val tempos = h.getJSONArray("time")
+    val horas = (0 until tempos.length()).map { i ->
+        HoraPrevista(
+            java.time.LocalDateTime.parse(tempos.getString(i)),
+            h.getJSONArray("temperature_2m").getDouble(i).roundToInt(),
+            h.getJSONArray("weather_code").getInt(i),
+            h.getJSONArray("is_day").getInt(i) == 1,
+            h.optJSONArray("precipitation_probability")?.optInt(i) ?: 0,
+        )
+    }.filter { !it.hora.isBefore(agora) }.take(24)
+    val d = j.getJSONObject("daily")
+    val datas = d.getJSONArray("time")
+    val hoje = java.time.LocalDate.now()
+    val dias = (0 until datas.length()).map { i ->
+        DiaPrevisto(
+            java.time.LocalDate.parse(datas.getString(i)),
+            d.getJSONArray("weather_code").getInt(i),
+            d.getJSONArray("temperature_2m_max").getDouble(i).roundToInt(),
+            d.getJSONArray("temperature_2m_min").getDouble(i).roundToInt(),
+            d.optJSONArray("precipitation_probability_max")?.optInt(i) ?: 0,
+        )
+    }.filter { !it.data.isBefore(hoje) }
+    val indiceHoje = (0 until datas.length()).firstOrNull { java.time.LocalDate.parse(datas.getString(it)) == hoje } ?: 0
+    val atual = j.optJSONObject("current")
+    fun inteiro(nome: String) = atual?.takeIf { it.has(nome) && !it.isNull(nome) }?.getDouble(nome)?.roundToInt()
+    return Semana(
+        cidade,
+        horas,
+        dias,
+        runCatching { java.time.LocalDateTime.parse(d.getJSONArray("sunrise").getString(indiceHoje)) }.getOrNull(),
+        runCatching { java.time.LocalDateTime.parse(d.getJSONArray("sunset").getString(indiceHoje)) }.getOrNull(),
+        sensacao = inteiro("apparent_temperature"),
+        umidade = inteiro("relative_humidity_2m"),
+        vento = inteiro("wind_speed_10m"),
+        uv = inteiro("uv_index"),
+        quando = quando,
+    )
 }

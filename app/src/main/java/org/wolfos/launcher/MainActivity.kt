@@ -642,7 +642,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                     estiloRelogio = estiloRelogio,
                     estilo = vm.estiloInicio.collectAsStateWithLifecycle().value,
                     tempo = previsao?.takeIf { tempoLigado }?.let { p ->
-                        { TempoAgora(p, if (fahrenheit) "°F" else "°", aoTocar = { vm.atualizarTempo(forcar = true); mostrandoSemana = true }) }
+                        { TempoAgora(p, if (fahrenheit) "°F" else "°", aoTocar = { mostrandoSemana = true; vm.atualizarTempo() }) }
                     },
                     compromissos = if (mostrarCompromissos && temAgenda && eventosDeHoje(eventos).isNotEmpty()) {
                         {
@@ -937,7 +937,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
         // a previsao da semana, por cima de tudo
         if (mostrandoSemana) {
             val p = previsao
-            if (p != null) PrevisaoSemana(p, if (fahrenheit) "°F" else "°") { mostrandoSemana = false } else mostrandoSemana = false
+            if (p != null) PrevisaoSemana(p, vm.semana.collectAsStateWithLifecycle().value, if (fahrenheit) "°F" else "°") { mostrandoSemana = false } else mostrandoSemana = false
         }
     }
 }

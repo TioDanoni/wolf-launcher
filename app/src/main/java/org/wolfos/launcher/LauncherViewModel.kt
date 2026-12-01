@@ -222,6 +222,26 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val _previsao = MutableStateFlow(Tempo.guardada(app))
     val previsao: StateFlow<Previsao?> = _previsao.asStateFlow()
 
+    /** A previsao da semana: a guardada aparece na hora; a nova chega por tras. */
+    private val _semana = MutableStateFlow(runCatching { org.wolfos.launcher.dados.Tempo.semanaGuardada(app) }.getOrNull())
+    val semana: StateFlow<org.wolfos.launcher.dados.Semana?> = _semana.asStateFlow()
+    private var baixandoSemana = false
+    fun atualizarSemana(forcar: Boolean = false) {
+        val ctx = getApplication<Application>()
+        if (!_tempoLigado.value || _cidade.value == null || baixandoSemana) return
+        val ultima = _semana.value?.quando ?: 0L
+        if (!forcar && System.currentTimeMillis() - ultima < 30 * 60_000L) {
+            // so tira as horas que ja passaram (sem internet)
+            org.wolfos.launcher.dados.Tempo.semanaGuardada(ctx)?.let { _semana.value = it }
+            return
+        }
+        baixandoSemana = true
+        viewModelScope.launch {
+            org.wolfos.launcher.dados.Tempo.semana(ctx)?.let { _semana.value = it }
+            baixandoSemana = false
+        }
+    }
+
     private val _cidade = MutableStateFlow(Tempo.cidade(app))
     val cidade: StateFlow<Cidade?> = _cidade.asStateFlow()
 
@@ -238,6 +258,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     fun atualizarTempo(forcar: Boolean = false) {
         val ctx = getApplication<Application>()
         if (!_tempoLigado.value || _cidade.value == null) return
+        // a semana vem junto (ela tem o proprio limite de 30 min): quando a pessoa tocar no
+        // clima, ja esta pronta
+        atualizarSemana(forcar)
         val ultima = _previsao.value?.quando ?: 0L
         if (!forcar && System.currentTimeMillis() - ultima < 30 * 60_000L) return
         viewModelScope.launch { Tempo.atualizar(ctx)?.let { _previsao.value = it } }
@@ -253,12 +276,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         Tempo.definirCidade(getApplication(), c)
         _cidade.value = c
         _previsao.value = null
+        _semana.value = null
         atualizarTempo(forcar = true)
     }
 
     fun definirFahrenheit(v: Boolean) {
         Tempo.definirFahrenheit(getApplication(), v)
         _fahrenheit.value = v
+        _semana.value = null
         atualizarTempo(forcar = true)
     }
 
