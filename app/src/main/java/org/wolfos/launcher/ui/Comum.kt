@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -149,7 +150,12 @@ fun Cabecalho(titulo: String, aoFechar: () -> Unit) {
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = aoFechar),
-        ) { Text("✕", color = TextoFraco, fontSize = 18.sp) }
+        ) {
+            androidx.compose.material3.Icon(
+                androidx.compose.material.icons.Icons.Outlined.Close, contentDescription = "Fechar", tint = TextoFraco,
+                modifier = Modifier.size(24.dp),
+            )
+        }
     }
 }
 

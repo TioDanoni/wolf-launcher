@@ -22,6 +22,11 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -261,9 +266,26 @@ fun AjustesTela(estado: EstadoAjustes, acoes: AcoesAjustes, paginaInicial: Strin
                 textoAtualizacao(estado.atualizacao)?.let { (simbolo, texto, botao) ->
                     Faixa(simbolo, texto, botao, acoes.atualizar, Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
                 }
-                BarraDeAbas(abas, paginas.currentPage) { i -> escopo.launch { paginas.animateScrollToPage(i) } }
-                HorizontalPager(paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1) { i ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+                BarraDeAbas(abas, paginas) { i -> escopo.launch { paginas.animateScrollToPage(i) } }
+                HorizontalPager(
+                    paginas, Modifier.fillMaxSize(), beyondViewportPageCount = 1,
+                    // um deslize curto ja troca de aba (o padrao pedia arrastar meia tela)
+                    flingBehavior = androidx.compose.foundation.pager.PagerDefaults.flingBehavior(paginas, snapPositionalThreshold = 0.18f),
+                ) { i ->
+                    Column(
+                        Modifier
+                            .fillMaxSize()
+                            // a pagina que sai apaga e encolhe um pouco; a que entra faz o contrario
+                            .graphicsLayer {
+                                val longe = kotlin.math.abs((paginas.currentPage - i) + paginas.currentPageOffsetFraction).coerceIn(0f, 1f)
+                                alpha = 1f - 0.6f * longe
+                                val e = 1f - 0.05f * longe
+                                scaleX = e
+                                scaleY = e
+                            }
+                            .verticalScroll(rememberScrollState())
+                            .padding(bottom = 24.dp),
+                    ) {
                         when (abas[i]) {
                             Aba.INICIO -> AbaInicio(estado, acoes) { pagina = it }
                             Aba.VISUAL -> AbaVisual(estado, acoes)
@@ -280,32 +302,71 @@ fun AjustesTela(estado: EstadoAjustes, acoes: AcoesAjustes, paginaInicial: Strin
     }
 }
 
-/** As abas em pilulas que rolam para o lado; a marcada fica com o degrade da paleta. */
+/**
+ * As abas no topo: o nome na fonte de cartaz e um traco no degrade da paleta que desliza
+ * junto com o dedo (acompanha a pagina enquanto ela anda). A barra rola sozinha para a
+ * aba atual ficar sempre no meio da tela.
+ */
 @Composable
-private fun BarraDeAbas(abas: List<Aba>, atual: Int, aoEscolher: (Int) -> Unit) {
+private fun BarraDeAbas(abas: List<Aba>, paginas: androidx.compose.foundation.pager.PagerState, aoEscolher: (Int) -> Unit) {
     val cor = MaterialTheme.colorScheme.primary
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp),
+    val segunda = MaterialTheme.colorScheme.secondary
+    val rolagem = rememberScrollState()
+    // onde cada aba esta (x e largura, em px), para o traco e para centralizar
+    val lugares = remember { androidx.compose.runtime.mutableStateListOf<Pair<Float, Float>>().apply { repeat(abas.size) { add(0f to 0f) } } }
+    var larguraTela by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    androidx.compose.runtime.LaunchedEffect(paginas.currentPage, larguraTela) {
+        val (x, w) = lugares[paginas.currentPage]
+        if (w > 0f) rolagem.animateScrollTo((x + w / 2 - larguraTela / 2).toInt().coerceAtLeast(0))
+    }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .onSizeChanged { larguraTela = it.width }
+            .horizontalScroll(rolagem)
+            .padding(top = 4.dp, bottom = 6.dp),
     ) {
-        abas.forEachIndexed { i, a ->
-            val marcada = i == atual
-            val largura by animateDpAsState(if (marcada) 1.5.dp else 1.dp, label = "borda")
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .background(if (marcada) Brush.linearGradient(listOf(cor.copy(alpha = 0.28f), MaterialTheme.colorScheme.secondary.copy(alpha = 0.14f))) else Brush.linearGradient(listOf(Color.Transparent, Color.Transparent)))
-                    .border(largura, if (marcada) cor else Texto.copy(alpha = 0.14f), CircleShape)
-                    .clickable { aoEscolher(i) }
-                    .padding(horizontal = 14.dp, vertical = 8.dp),
-            ) {
-                Icon(a.icone, contentDescription = null, tint = if (marcada) cor else TextoFraco, modifier = Modifier.size(18.dp))
-                Text(
-                    a.titulo, color = if (marcada) Texto else TextoFraco, fontSize = 14.sp,
-                    fontWeight = if (marcada) FontWeight.SemiBold else FontWeight.Normal,
-                    modifier = Modifier.padding(start = 8.dp),
-                )
+        Row(
+            Modifier
+                .padding(horizontal = 14.dp)
+                .drawBehind {
+                    // a posicao "quebrada" da pagina (2,4 = entre a terceira e a quarta aba)
+                    val p = (paginas.currentPage + paginas.currentPageOffsetFraction).coerceIn(0f, abas.lastIndex.toFloat())
+                    val a = p.toInt()
+                    val f = p - a
+                    val (x0, w0) = lugares[a]
+                    val (x1, w1) = lugares[(a + 1).coerceAtMost(abas.lastIndex)]
+                    val x = x0 + (x1 - x0) * f
+                    val w = w0 + (w1 - w0) * f
+                    val alto = 3.dp.toPx()
+                    val margem = 12.dp.toPx()
+                    if (w > margem * 2) {
+                        drawRoundRect(
+                            Brush.horizontalGradient(listOf(cor, segunda), startX = x, endX = x + w),
+                            topLeft = androidx.compose.ui.geometry.Offset(x + margem, size.height - alto),
+                            size = androidx.compose.ui.geometry.Size(w - margem * 2, alto),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(alto / 2),
+                        )
+                    }
+                },
+        ) {
+            abas.forEachIndexed { i, a ->
+                val marcada = i == paginas.currentPage
+                val forca by androidx.compose.animation.core.animateFloatAsState(if (marcada) 1f else 0.55f, label = "aba")
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .onGloballyPositioned { c -> lugares[i] = c.positionInParent().x to c.size.width.toFloat() }
+                        .clip(RoundedCornerShape(14.dp))
+                        .clickable { aoEscolher(i) }
+                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                ) {
+                    Icon(a.icone, contentDescription = null, tint = if (marcada) cor else Texto.copy(alpha = forca), modifier = Modifier.size(18.dp))
+                    Text(
+                        a.titulo, style = cartaz(20.sp, Texto.copy(alpha = forca)).copy(shadow = null),
+                        modifier = Modifier.padding(start = 7.dp),
+                    )
+                }
             }
         }
     }

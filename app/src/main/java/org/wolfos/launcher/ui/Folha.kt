@@ -63,7 +63,11 @@ fun Folha(aoFechar: () -> Unit, conteudo: @Composable ColumnScope.() -> Unit) {
 /** Titulo pequeno de uma parte do menu. */
 @Composable
 fun SecaoMenu(titulo: String, modifier: Modifier = Modifier) {
-    Rotulo(titulo, modifier.padding(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 6.dp))
+    // a secao: uma garra e o nome na cor de destaque
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.padding(start = 24.dp, end = 24.dp, top = 22.dp, bottom = 6.dp)) {
+        Garra(1, 12.dp)
+        Rotulo(titulo, Modifier.padding(start = 6.dp), cor = MaterialTheme.colorScheme.primary)
+    }
 }
 
 /**
@@ -86,10 +90,10 @@ fun LinhaMenu(
             .then(if (aoTocar != null) Modifier.clickable(onClick = aoTocar) else Modifier)
             .padding(horizontal = 24.dp, vertical = 13.dp),
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(cor.copy(alpha = 0.10f)),
-        ) { Icon(icone, contentDescription = null, tint = if (cor == Texto) MaterialTheme.colorScheme.primary else cor, modifier = Modifier.size(21.dp)) }
+        // o desenho solto, sem caixa atras
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(34.dp)) {
+            Icon(icone, contentDescription = null, tint = if (cor == Texto) MaterialTheme.colorScheme.primary else cor, modifier = Modifier.size(23.dp))
+        }
         Column(Modifier.weight(1f).padding(start = 16.dp, end = 8.dp)) {
             Text(titulo, color = cor, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!sub.isNullOrBlank()) Text(sub, color = TextoFraco, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
