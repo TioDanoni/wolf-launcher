@@ -272,22 +272,37 @@ private fun LinhaInicio(app: AppInfo, avisos: Int, ultima: String?, sugerido: Bo
                 .combinedClickable(interactionSource = toque, indication = null, onClick = { acoes.abrir(app) }, onLongClick = { menu = true })
                 .padding(horizontal = 6.dp, vertical = 7.dp),
         ) {
+            val poster = LocalEstiloInicio.current == EstiloInicio.POSTER
             Box {
-                IconeApp(app, 32.dp)
-                if (avisos > 0) Selo(avisos, Modifier.align(Alignment.TopEnd).padding(start = 0.dp).size(17.dp).graphicsLayer { translationX = 8.dp.toPx(); translationY = (-6).dp.toPx() })
+                IconeApp(app, if (poster) 34.dp else 32.dp)
+                if (avisos > 0 && !poster) Selo(avisos, Modifier.align(Alignment.TopEnd).padding(start = 0.dp).size(17.dp).graphicsLayer { translationX = 8.dp.toPx(); translationY = (-6).dp.toPx() })
             }
             Column(Modifier.weight(1f).padding(start = 16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (poster) {
+                        // no Poster: o nome em maiusculas na fonte de cartaz, e as garras marcam
+                        // quem tem notificacao (uma, duas ou tres)
+                        Text(
+                            app.nome.uppercase(), style = cartaz(27.sp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (avisos > 0) Garra(avisos.coerceAtMost(3), 15.dp, cor, Modifier.padding(start = 8.dp))
+                    } else {
                     Text(
                         app.nome,
                         color = Texto,
-                        fontSize = 17.sp,
-                        fontWeight = if (avisos > 0 || tocando) FontWeight.SemiBold else FontWeight.Medium,
+                        fontSize = if (LocalEstiloInicio.current == EstiloInicio.FENDA) 20.sp else 17.sp,
+                        fontWeight = when {
+                            avisos > 0 || tocando -> FontWeight.SemiBold
+                            LocalEstiloInicio.current == EstiloInicio.FENDA -> FontWeight.Light
+                            else -> FontWeight.Medium
+                        },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(shadow = SombraTexto),
                         modifier = Modifier.weight(1f, fill = false),
                     )
+                    }
                     if (tocando) Barrinhas(cor, Modifier.padding(start = 10.dp))
                     if (sugerido) Box(Modifier.padding(start = 8.dp).size(5.dp).clip(CircleShape).background(cor.copy(alpha = 0.7f)))
                 }

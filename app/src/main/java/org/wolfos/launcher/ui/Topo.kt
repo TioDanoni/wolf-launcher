@@ -118,6 +118,18 @@ fun IconeTempo(codigo: Int, dia: Boolean, tamanho: androidx.compose.ui.unit.Dp) 
 /** O clima do topo: icone animado, a temperatura e o resumo do dia. Tocar atualiza. */
 @Composable
 fun TempoAgora(p: Previsao, unidade: String, aoTocar: () -> Unit, modifier: Modifier = Modifier) {
+    if (LocalEstiloInicio.current == EstiloInicio.POSTER) {
+        // no Poster o clima fica empilhado ao lado da hora: a temperatura grande e o tempo
+        Column(modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = aoTocar).padding(horizontal = 4.dp, vertical = 2.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${p.graus}°", style = cartaz(36.sp))
+                Box(Modifier.padding(start = 6.dp)) { IconeTempo(p.codigo, p.dia, 18.dp) }
+            }
+            Text(Tempo.descricao(p.codigo).uppercase(), style = cartaz(16.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (p.chuva >= 50) Text("CHUVA ${p.chuva}%", style = cartaz(13.sp, Texto.copy(alpha = 0.75f)), maxLines = 1)
+        }
+        return
+    }
     // uma linha so: o desenho, a temperatura e o tempo; a chuva so quando importa
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -202,6 +214,12 @@ private fun LinhaCompromisso(hora: String?, titulo: String, sub: String?, botao:
             .clickable(onClick = aoTocar)
             .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
+        if (LocalEstiloInicio.current == EstiloInicio.POSTER) {
+            if (hora != null) Text(hora.uppercase(), style = cartaz(22.sp, cor), modifier = Modifier.width(62.dp))
+            Text(titulo.uppercase(), style = cartaz(22.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (sub != null) Text("   $sub", color = Texto.copy(alpha = 0.75f), fontSize = 13.sp, maxLines = 1, style = TextStyle(shadow = SombraTexto))
+            Box(Modifier.weight(1f))
+        } else {
         // "14:10  Trabalho  em 2 h": a hora na cor de destaque, tudo numa linha
         if (hora != null) {
             Text(hora, color = cor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = SombraTexto), modifier = Modifier.width(52.dp))
@@ -212,6 +230,7 @@ private fun LinhaCompromisso(hora: String?, titulo: String, sub: String?, botao:
         )
         if (sub != null) Text("  $sub", color = Texto.copy(alpha = 0.7f), fontSize = 13.5.sp, maxLines = 1, style = TextStyle(shadow = SombraTexto))
         Box(Modifier.weight(1f))
+        }
         if (botao != null) {
             Box(
                 Modifier.clip(CircleShape).background(cor.copy(alpha = 0.2f)).clickable(onClick = aoBotao)

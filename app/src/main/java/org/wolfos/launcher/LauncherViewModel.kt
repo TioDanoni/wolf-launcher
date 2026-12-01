@@ -371,6 +371,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         _perdidasVistas.value = agora
     }
 
+    private val _estiloInicio = MutableStateFlow(
+        org.wolfos.launcher.ui.EstiloInicio.entries.firstOrNull { it.name == preferencias.estiloInicio } ?: org.wolfos.launcher.ui.EstiloInicio.POSTER,
+    )
+    val estiloInicio: StateFlow<org.wolfos.launcher.ui.EstiloInicio> = _estiloInicio.asStateFlow()
+    fun definirEstiloInicio(e: org.wolfos.launcher.ui.EstiloInicio) { preferencias.estiloInicio = e.name; _estiloInicio.value = e }
+
     private val _modoLista = MutableStateFlow(preferencias.modoLista)
     val modoLista: StateFlow<String> = _modoLista.asStateFlow()
     fun definirModoLista(v: String) { preferencias.modoLista = v; _modoLista.value = v }

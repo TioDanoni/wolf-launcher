@@ -54,6 +54,11 @@ class Preferencias(contexto: Context) {
      * o que faz sentido agora), FIXADOS (so os fixados) ou MAIS_USADOS. Quem tinha
      * desligado as sugestoes fica com so os fixados.
      */
+    /** POSTER, FENDA ou LIMPO: o jeito da tela inicial. */
+    var estiloInicio: String
+        get() = prefs.getString("estilo_inicio", "POSTER") ?: "POSTER"
+        set(v) = prefs.edit().putString("estilo_inicio", v).apply()
+
     var modoLista: String
         get() = prefs.getString("modo_lista", null) ?: if (sugestoes) "FIXADOS_SUGESTOES" else "FIXADOS"
         set(v) = prefs.edit().putString("modo_lista", v).apply()

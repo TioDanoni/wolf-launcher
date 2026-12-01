@@ -624,6 +624,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                     clima = clima,
                     mostrarMarca = mostrarMarca,
                     estiloRelogio = estiloRelogio,
+                    estilo = vm.estiloInicio.collectAsStateWithLifecycle().value,
                     tempo = previsao?.takeIf { tempoLigado }?.let { p ->
                         { TempoAgora(p, if (fahrenheit) "°F" else "°", aoTocar = { vm.atualizarTempo(forcar = true); mostrandoSemana = true }) }
                     },
@@ -821,6 +822,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                         compromissos = mostrarCompromissos,
                         fundoAnimado = fundoAnimado,
                         estiloRelogio = estiloRelogio,
+                        estiloInicio = vm.estiloInicio.collectAsStateWithLifecycle().value,
                         estiloIcones = vm.estiloIcones.collectAsStateWithLifecycle().value,
                         pacotesIcones = vm.pacotesIcones.collectAsStateWithLifecycle().value,
                         paleta = vm.paleta.collectAsStateWithLifecycle().value,
@@ -871,6 +873,7 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                         compromissos = vm::definirCompromissos,
                         fundoAnimado = vm::definirFundoAnimado,
                         estiloRelogio = vm::definirEstiloRelogio,
+                        estiloInicio = vm::definirEstiloInicio,
                         estiloIcones = vm::definirEstiloIcones,
                         baixarPacotes = {
                             Apps.abrirTela(contexto, Intent(Intent.ACTION_VIEW, Uri.parse("market://search?q=icon%20pack")))

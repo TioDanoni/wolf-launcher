@@ -247,3 +247,109 @@ fun RelogioGrande(estilo: EstiloRelogio, modifier: Modifier = Modifier, escala: 
         EstiloRelogio.CLASSICO -> Unit
     }
 }
+
+private val DIA_MES = DateTimeFormatter.ofPattern("dd MMM", PT)
+
+/** A bateria em texto ("14%"), lida de novo a cada minuto. */
+@Composable
+private fun bateriaAgora(minuto: Int): Pair<Int, Boolean>? {
+    val contexto = androidx.compose.ui.platform.LocalContext.current
+    return androidx.compose.runtime.remember(minuto) { org.wolfos.launcher.dados.Bateria.estado(contexto) }
+}
+
+/**
+ * O relogio do Poster: as garras e "TERÇA · 01 DEZ" em cima; a hora enorme na fonte de
+ * cartaz, os minutos no degrade da paleta; ao lado, o clima ([lado]) e a bateria.
+ */
+@Composable
+fun RelogioPoster(modifier: Modifier = Modifier, escala: Float = 1f, lado: (@Composable () -> Unit)? = null) {
+    val momento = agora()
+    val primaria = MaterialTheme.colorScheme.primary
+    val segunda = MaterialTheme.colorScheme.secondary
+    val dia = momento.format(SEMANA).substringBefore('-').uppercase()
+    val data = momento.format(DIA_MES).replace(".", "").uppercase()
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Garra(3, 14.dp, primaria)
+            Text("$dia · $data", style = cartaz(22.sp), modifier = Modifier.padding(start = 8.dp))
+        }
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 12.dp)) {
+            val tam = 128.sp * escala
+            Digitos(momento.format(HH), apertado(tam, FonteUivo, androidx.compose.ui.graphics.SolidColor(Texto)), TINTA_UIVO)
+            Box(Modifier.size(width = 8.dp * escala, height = 1.dp))
+            Digitos(momento.format(MM), apertado(tam, FonteUivo, Brush.verticalGradient(listOf(segunda, primaria))), TINTA_UIVO)
+            Column(Modifier.padding(start = 14.dp)) {
+                lado?.invoke()
+                bateriaAgora(momento.minute)?.let { (pct, carregando) ->
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 2.dp)) {
+                        if (carregando) {
+                            androidx.compose.material3.Icon(
+                                androidx.compose.material.icons.Icons.Outlined.Bolt, contentDescription = "Carregando",
+                                tint = segunda, modifier = Modifier.size(15.dp),
+                            )
+                        }
+                        Text(
+                            "$pct%",
+                            style = cartaz(17.sp, if (pct <= 15 && !carregando) androidx.compose.ui.graphics.Color(0xFFFF6B6B) else segunda),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Deita o conteudo: gira 90 graus para a esquerda e ocupa a largura/altura trocadas. */
+private fun Modifier.deitado(): Modifier = layout { medivel, _ ->
+    val p = medivel.measure(Constraints())
+    layout(p.height, p.width) {
+        p.placeWithLayer(x = (p.height - p.width) / 2, y = (p.width - p.height) / 2) { rotationZ = -90f }
+    }
+}
+
+/**
+ * O relogio da Fenda: deitado na borda esquerda, lido de baixo para cima. A hora
+ * cheia, os dois-pontos na cor de destaque e os minutos so no contorno.
+ */
+@Composable
+fun RelogioFenda(modifier: Modifier = Modifier, escala: Float = 1f) {
+    val momento = agora()
+    val primaria = MaterialTheme.colorScheme.primary
+    val tam = 122.sp * escala
+    val cheio = apertado(tam, FonteUivo, androidx.compose.ui.graphics.SolidColor(Texto))
+    val traco = with(androidx.compose.ui.platform.LocalDensity.current) { 1.6.dp.toPx() }
+    val contorno = cheio.copy(drawStyle = androidx.compose.ui.graphics.drawscope.Stroke(traco))
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.deitado()) {
+        Digitos(momento.format(HH), cheio, TINTA_UIVO)
+        Text(
+            ":", style = apertado(tam, FonteUivo, androidx.compose.ui.graphics.SolidColor(primaria)),
+            modifier = Modifier.soATinta(TINTA_UIVO, tam).padding(horizontal = 2.dp),
+        )
+        Digitos(momento.format(MM), contorno, TINTA_UIVO)
+    }
+}
+
+/** A data da Fenda, ao lado do relogio deitado: o dia grande e fino, a data e a bateria. */
+@Composable
+fun DataFenda(modifier: Modifier = Modifier) {
+    val momento = agora()
+    val primaria = MaterialTheme.colorScheme.primary
+    Column(modifier) {
+        Text(
+            momento.format(SEMANA),
+            color = Texto, fontSize = 27.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
+            style = TextStyle(shadow = SombraTexto),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) {
+            Text(momento.format(DATA), color = Texto.copy(alpha = 0.92f), fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, style = TextStyle(shadow = SombraTexto))
+            bateriaAgora(momento.minute)?.let { (pct, carregando) ->
+                Text(
+                    "  ·  $pct%" + if (carregando) " ⚡" else "",
+                    color = if (pct <= 15 && !carregando) androidx.compose.ui.graphics.Color(0xFFFF6B6B) else Texto.copy(alpha = 0.8f),
+                    fontSize = 14.sp, style = TextStyle(shadow = SombraTexto),
+                )
+            }
+        }
+        Box(Modifier.padding(top = 10.dp, bottom = 4.dp).size(width = 36.dp, height = 2.dp).clip(androidx.compose.foundation.shape.CircleShape).background(primaria))
+    }
+}

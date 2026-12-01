@@ -132,6 +132,7 @@ class EstadoAjustes(
     /** As cores que o launcher tirou do wallpaper (para a amostra do "Do wallpaper"). */
     val coresWallpaper: Pair<Color, Color>?,
     val estiloRelogio: EstiloRelogio,
+    val estiloInicio: EstiloInicio,
     /** ORIGINAL, LINHA, PALETA, CINZA ou "pack:<pacote>". */
     val estiloIcones: String,
     val pacotesIcones: List<PacoteIcones>,
@@ -184,6 +185,7 @@ class AcoesAjustes(
     val fundoAnimado: (Boolean) -> Unit,
     val paleta: (Paleta) -> Unit,
     val estiloRelogio: (EstiloRelogio) -> Unit,
+    val estiloInicio: (EstiloInicio) -> Unit,
     val estiloIcones: (String) -> Unit,
     val baixarPacotes: () -> Unit,
     val ritmo: (Boolean) -> Unit,
@@ -311,7 +313,18 @@ private fun BarraDeAbas(abas: List<Aba>, atual: Int, aoEscolher: (Int) -> Unit) 
 
 @Composable
 private fun AbaInicio(estado: EstadoAjustes, acoes: AcoesAjustes, abrir: (String) -> Unit) {
-    SecaoMenu("Relógio")
+    SecaoMenu("Estilo da tela inicial")
+    Pilulas(EstiloInicio.entries.map { it.titulo }, EstiloInicio.entries.indexOf(estado.estiloInicio)) { acoes.estiloInicio(EstiloInicio.entries[it]) }
+    Text(
+        when (estado.estiloInicio) {
+            EstiloInicio.POSTER -> "A hora enorme na fonte de cartaz, tudo em maiúsculas e as marcas de garra nos apps com notificação."
+            EstiloInicio.FENDA -> "O relógio deitado na borda esquerda, com a data, o clima e a lista numa coluna ao lado."
+            EstiloInicio.LIMPO -> "O relógio em cima, com o estilo de relógio que você escolher abaixo."
+        },
+        color = TextoFraco, fontSize = 12.5.sp, modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 4.dp),
+    )
+    if (estado.estiloInicio == EstiloInicio.LIMPO) SecaoMenu("Relógio")
+    if (estado.estiloInicio == EstiloInicio.LIMPO)
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 6.dp),

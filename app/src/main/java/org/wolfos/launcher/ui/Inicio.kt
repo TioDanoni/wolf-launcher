@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Today
 import androidx.compose.material.icons.outlined.Wallpaper
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Alarm
@@ -170,8 +171,10 @@ fun Inicio(
     noite: Boolean,
     acoes: AcoesInicio,
     clima: Clima? = null,
-    /** O jeito do relogio grande. */
+    /** O jeito do relogio grande (vale no estilo Limpo). */
     estiloRelogio: EstiloRelogio = EstiloRelogio.UIVO,
+    /** O jeito da tela inteira: Poster, Fenda ou Limpo. */
+    estilo: EstiloInicio = EstiloInicio.POSTER,
     /** O clima de verdade (Open-Meteo), embaixo do relogio; com ele, o da notificacao some. */
     tempo: (@Composable () -> Unit)? = null,
     /** Os compromissos de hoje, embaixo do clima. */
@@ -247,6 +250,7 @@ fun Inicio(
                 maxHeight < 740.dp -> 0.82f
                 else -> 1f
             }
+            androidx.compose.runtime.CompositionLocalProvider(LocalEstiloInicio provides estilo) {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -256,25 +260,51 @@ fun Inicio(
                     }
                     .padding(horizontal = 18.dp),
             ) {
-                if (mostrarMarca) Marca(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
-                if (estiloRelogio == EstiloRelogio.CLASSICO) {
-                    Relogio(clima.takeIf { tempo == null }, Modifier.padding(start = 6.dp, top = 22.dp))
-                } else {
-                    RelogioGrande(estiloRelogio, Modifier.padding(start = 2.dp, top = 28.dp), escalaRelogio)
-                }
-                tempo?.let { Box(Modifier.padding(start = 2.dp, top = 6.dp).entrada(1)) { it() } }
-                compromissos?.let { Box(Modifier.padding(top = 6.dp).entrada(2)) { it() } }
                 // a faixa do agora: primeiro o que falta para o launcher funcionar direito
-                Column(Modifier.padding(top = 14.dp).entrada(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (!ehPadrao) FaixaLimpa("⌂", "Usar o WolfLauncher como tela inicial", "Definir", acoes.definirPadrao)
-                    acoes.permitirAvisos?.let { permitir ->
-                        FaixaLimpa("♪", "Ligue as notificações: música, mensagens e Matilha", "Ligar", permitir)
+                val faixas: @Composable () -> Unit = {
+                    Column(Modifier.padding(top = 10.dp).entrada(3), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (!ehPadrao) FaixaLimpa("⌂", "Usar o WolfLauncher como tela inicial", "Definir", acoes.definirPadrao)
+                        acoes.permitirAvisos?.let { permitir ->
+                            FaixaLimpa("♪", "Ligue as notificações: música, mensagens e Matilha", "Ligar", permitir)
+                        }
+                        faixaAgora?.let { f -> FaixaLimpa(f.simbolo, f.texto, f.botao, f.acao) }
+                        textoAtualizacao(atualizacao)?.let { (simbolo, texto, botao) -> FaixaLimpa(simbolo, texto, botao, acoes.atualizar) }
                     }
-                    faixaAgora?.let { f -> FaixaLimpa(f.simbolo, f.texto, f.botao, f.acao) }
-                    textoAtualizacao(atualizacao)?.let { (simbolo, texto, botao) -> FaixaLimpa(simbolo, texto, botao, acoes.atualizar) }
                 }
-                // a lista de apps (com o alfabeto na direita) ocupa o meio
-                Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp).clipToBounds()) { painel() }
+                if (mostrarMarca) Marca(Modifier.align(Alignment.CenterHorizontally).padding(top = 10.dp))
+                when (estilo) {
+                    // Fenda: o relogio deitado na borda esquerda; a data, o clima, a agenda e a
+                    // lista numa coluna ao lado dele
+                    EstiloInicio.FENDA -> Row(Modifier.weight(1f).fillMaxWidth()) {
+                        RelogioFenda(Modifier.padding(top = 30.dp, end = 16.dp), escalaRelogio)
+                        Column(Modifier.weight(1f).fillMaxHeight()) {
+                            DataFenda(Modifier.padding(top = 26.dp))
+                            tempo?.let { Box(Modifier.entrada(1)) { it() } }
+                            compromissos?.let { Box(Modifier.padding(top = 2.dp).entrada(2)) { it() } }
+                            faixas()
+                            Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).clipToBounds()) { painel() }
+                        }
+                    }
+                    // Poster: a hora de cartaz com o clima ao lado; embaixo a agenda e a lista
+                    EstiloInicio.POSTER -> {
+                        RelogioPoster(Modifier.padding(start = 2.dp, top = 26.dp), escalaRelogio, lado = tempo)
+                        compromissos?.let { Box(Modifier.padding(top = 12.dp).entrada(2)) { it() } }
+                        faixas()
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 12.dp).clipToBounds()) { painel() }
+                    }
+                    EstiloInicio.LIMPO -> {
+                        if (estiloRelogio == EstiloRelogio.CLASSICO) {
+                            Relogio(clima.takeIf { tempo == null }, Modifier.padding(start = 6.dp, top = 22.dp))
+                        } else {
+                            RelogioGrande(estiloRelogio, Modifier.padding(start = 2.dp, top = 28.dp), escalaRelogio)
+                        }
+                        tempo?.let { Box(Modifier.padding(start = 2.dp, top = 6.dp).entrada(1)) { it() } }
+                        compromissos?.let { Box(Modifier.padding(top = 6.dp).entrada(2)) { it() } }
+                        faixas()
+                        // a lista de apps (com o alfabeto na direita) ocupa o meio
+                        Box(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp).clipToBounds()) { painel() }
+                    }
+                }
                 if (player != null) {
                     Spacer(Modifier.height(10.dp))
                     player()
@@ -283,6 +313,7 @@ fun Inicio(
                 // embaixo: a Matilha
                 matilha()
                 Spacer(Modifier.height(6.dp))
+            }
             }
             }
 

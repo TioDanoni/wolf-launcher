@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -122,9 +123,11 @@ private fun Membro(pessoa: Contato, esperando: List<Aviso>, acoes: AcoesPessoa, 
                     .padding(5.dp),
             ) { Avatar(pessoa.nome, 46.dp, pessoa.foto) }
             Text(
-                Matilha.primeiroNome(pessoa),
+                Matilha.primeiroNome(pessoa).let { if (LocalEstiloInicio.current == EstiloInicio.POSTER) it.uppercase() else it },
+                fontFamily = if (LocalEstiloInicio.current == EstiloInicio.POSTER) FonteUivo else null,
+                letterSpacing = if (LocalEstiloInicio.current == EstiloInicio.POSTER) 0.06.em else androidx.compose.ui.unit.TextUnit.Unspecified,
                 color = if (esperando.isNotEmpty()) cor else Texto.copy(alpha = 0.8f),
-                fontSize = 11.5.sp,
+                fontSize = if (LocalEstiloInicio.current == EstiloInicio.POSTER) 13.5.sp else 11.5.sp,
                 style = TextStyle(shadow = SombraTexto),
                 fontWeight = if (esperando.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
@@ -260,9 +263,11 @@ private fun MembroConversa(c: Conversa, fixada: Boolean, esperando: List<Aviso>,
                 FotoConversa(c, 46.dp)
             }
             Text(
-                Conversas.nomeCurto(c),
+                Conversas.nomeCurto(c).let { if (LocalEstiloInicio.current == EstiloInicio.POSTER) it.uppercase() else it },
+                fontFamily = if (LocalEstiloInicio.current == EstiloInicio.POSTER) FonteUivo else null,
+                letterSpacing = if (LocalEstiloInicio.current == EstiloInicio.POSTER) 0.06.em else androidx.compose.ui.unit.TextUnit.Unspecified,
                 color = if (esperando.isNotEmpty()) cor else Texto.copy(alpha = 0.8f),
-                fontSize = 11.5.sp,
+                fontSize = if (LocalEstiloInicio.current == EstiloInicio.POSTER) 13.5.sp else 11.5.sp,
                 fontWeight = if (esperando.isNotEmpty()) FontWeight.SemiBold else FontWeight.Normal,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

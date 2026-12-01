@@ -88,6 +88,9 @@ fun Player(musica: Musica, acoes: AcoesPlayer, modifier: Modifier = Modifier) {
         tween(950, easing = LinearEasing),
         label = "parte",
     )
+    val poster = LocalEstiloInicio.current == EstiloInicio.POSTER
+    // no Poster a capa e um disco; nos outros, um quadrado arredondado
+    val formaCapa: androidx.compose.ui.graphics.Shape = if (poster) CircleShape else RoundedCornerShape(16.dp)
     // sem cartao por tras: tudo flutua sobre o wallpaper
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Box(
@@ -95,8 +98,9 @@ fun Player(musica: Musica, acoes: AcoesPlayer, modifier: Modifier = Modifier) {
             modifier = Modifier
                 .size(62.dp)
                 .graphicsLayer { scaleX = escalaCapa; scaleY = escalaCapa }
-                .shadow(14.dp, RoundedCornerShape(16.dp), ambientColor = cor, spotColor = cor)
-                .clip(RoundedCornerShape(16.dp))
+                .shadow(14.dp, formaCapa, ambientColor = cor, spotColor = cor)
+                .clip(formaCapa)
+                .then(if (poster) Modifier.border(2.dp, Brush.linearGradient(listOf(cor, segunda)), CircleShape) else Modifier)
                 .background(cor.copy(alpha = 0.18f))
                 .clickable(onClick = acoes.abrir),
         ) {
@@ -104,10 +108,14 @@ fun Player(musica: Musica, acoes: AcoesPlayer, modifier: Modifier = Modifier) {
                 ?: Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = cor)
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp).clickable(onClick = acoes.abrir)) {
-            Text(
-                musica.titulo, color = Texto, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = SombraTexto),
-            )
+            if (poster) {
+                Text(musica.titulo.uppercase(), style = cartaz(23.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            } else {
+                Text(
+                    musica.titulo, color = Texto, fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = SombraTexto),
+                )
+            }
             Text(
                 listOf(musica.artista, if (musica.duracao > 0) "${tempo(posicao)} / ${tempo(musica.duracao)}" else "")
                     .filter { it.isNotBlank() }.joinToString("  ·  "),
