@@ -28,6 +28,8 @@ import org.wolfos.launcher.avisos.Tocando
 import org.wolfos.launcher.atualizacao.EstadoAtualizacao
 import org.wolfos.launcher.atualizacao.TrabalhoAtualizacao
 import org.wolfos.launcher.dados.Agenda
+import org.wolfos.launcher.dados.semana
+import org.wolfos.launcher.dados.semanaGuardada
 import org.wolfos.launcher.dados.AppInfo
 import org.wolfos.launcher.dados.Apps
 import org.wolfos.launcher.dados.Contato
@@ -223,7 +225,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val previsao: StateFlow<Previsao?> = _previsao.asStateFlow()
 
     /** A previsao da semana: a guardada aparece na hora; a nova chega por tras. */
-    private val _semana = MutableStateFlow(runCatching { org.wolfos.launcher.dados.Tempo.semanaGuardada(app) }.getOrNull())
+    private val _semana = MutableStateFlow(runCatching { Tempo.semanaGuardada(app) }.getOrNull())
     val semana: StateFlow<org.wolfos.launcher.dados.Semana?> = _semana.asStateFlow()
     private var baixandoSemana = false
     fun atualizarSemana(forcar: Boolean = false) {
@@ -232,12 +234,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         val ultima = _semana.value?.quando ?: 0L
         if (!forcar && System.currentTimeMillis() - ultima < 30 * 60_000L) {
             // so tira as horas que ja passaram (sem internet)
-            org.wolfos.launcher.dados.Tempo.semanaGuardada(ctx)?.let { _semana.value = it }
+            Tempo.semanaGuardada(ctx)?.let { _semana.value = it }
             return
         }
         baixandoSemana = true
         viewModelScope.launch {
-            org.wolfos.launcher.dados.Tempo.semana(ctx)?.let { _semana.value = it }
+            Tempo.semana(ctx)?.let { _semana.value = it }
             baixandoSemana = false
         }
     }
