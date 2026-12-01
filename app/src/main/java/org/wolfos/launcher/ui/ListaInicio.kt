@@ -96,10 +96,13 @@ fun ListaInicio(
 ) {
     var letra by remember { mutableStateOf<String?>(null) }
     var noTrilho by remember { mutableStateOf(false) }
-    // a contagem para voltar: so anda com o dedo fora do alfabeto
+    // o menu de um app (segurar) esta aberto: a contagem para enquanto a pessoa mexe nele
+    var menuAberto by remember { mutableStateOf(false) }
+    // a contagem para voltar: so anda com o dedo fora do alfabeto e sem menu aberto
+    // (quando o menu fecha, ela recomeca do inicio)
     val volta = remember { androidx.compose.animation.core.Animatable(1f) }
-    LaunchedEffect(letra, noTrilho) {
-        if (letra != null && !noTrilho) {
+    LaunchedEffect(letra, noTrilho, menuAberto) {
+        if (letra != null && !noTrilho && !menuAberto) {
             volta.snapTo(1f)
             volta.animateTo(0f, tween(VOLTA_MS, easing = LinearEasing))
             letra = null
@@ -181,6 +184,7 @@ fun ListaInicio(
                                 sugerido = sugerido,
                                 tocando = app.pacote == tocando,
                                 acoes = acoesLista,
+                                aoMenu = { menuAberto = it },
                             )
                         }
                     }
@@ -205,7 +209,7 @@ private const val VOLTA_MS = 3500
 /** Uma linha da lista: icone, nome, a ultima mensagem embaixo e o numero de notificacoes. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LinhaInicio(app: AppInfo, avisos: Int, ultima: String?, sugerido: Boolean, tocando: Boolean, acoes: AcoesApp) {
+private fun LinhaInicio(app: AppInfo, avisos: Int, ultima: String?, sugerido: Boolean, tocando: Boolean, acoes: AcoesApp, aoMenu: (Boolean) -> Unit = {}) {
     val cor = MaterialTheme.colorScheme.primary
     var menu by remember(app.chave) { mutableStateOf(false) }
     val toque = remember { MutableInteractionSource() }
@@ -320,6 +324,11 @@ private fun LinhaInicio(app: AppInfo, avisos: Int, ultima: String?, sugerido: Bo
                     )
                 }
             }
+        }
+        // avisa a lista quando o menu abre e fecha (a contagem da letra espera)
+        androidx.compose.runtime.DisposableEffect(menu) {
+            aoMenu(menu)
+            onDispose { if (menu) aoMenu(false) }
         }
         MenuApp(app, menu, { menu = false }, acoes)
     }
