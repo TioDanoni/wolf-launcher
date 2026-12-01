@@ -289,6 +289,21 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
     val pedidoAgenda = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.carregarDia()
     }
+    // o backup dos ajustes: salvar num arquivo e restaurar de um
+    val avisar = { texto: String -> android.widget.Toast.makeText(contexto, texto, android.widget.Toast.LENGTH_LONG).show() }
+    val salvarBackup = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) avisar(if (org.wolfos.launcher.dados.Backup.salvar(contexto, uri)) "Backup salvo." else "Não deu para salvar o backup.")
+    }
+    val restaurarBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            if (org.wolfos.launcher.dados.Backup.restaurar(contexto, uri)) {
+                avisar("Backup restaurado. Reabrindo o WolfLauncher…")
+                org.wolfos.launcher.dados.Backup.reiniciar(contexto)
+            } else {
+                avisar("Esse arquivo não é um backup do WolfLauncher.")
+            }
+        }
+    }
     val pedidoChamadas = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
         vm.carregarPerdidas()
     }
@@ -718,8 +733,12 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                             widgets = widgets,
                             ordem = ordemPainel,
                             escondidas = escondidasPainel,
+                            tamanhos = vm.tamanhosPainel.collectAsStateWithLifecycle().value,
+                            casa = remember(apps) { org.wolfos.launcher.dados.CasaInteligente.apps(apps) },
                         ),
                         AcoesPainel(
+                            tamanhoParte = vm::tamanhoParte,
+                            abrirApp = acoesApp.abrir,
                             voltar = voltarAoInicio,
                             abrirClima = { if (previsao != null) mostrandoSemana = true else { paginaAjustes = PaginasAjustes.PRINCIPAL; tela = Telas.AJUSTES } },
                             pedirBluetooth = {
@@ -902,6 +921,8 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
                         alternarDistracao = vm::alternarDistracao,
                         permitirChamadas = { pedidoChamadas.launch(Manifest.permission.READ_CALL_LOG) },
                         permitirUso = { Insights.pedirPermissao(contexto) },
+                        salvarBackup = { runCatching { salvarBackup.launch("wolflauncher-backup-${java.time.LocalDate.now()}.json") } },
+                        restaurarBackup = { runCatching { restaurarBackup.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) } },
                     ),
                     paginaInicial = paginaAjustes,
                 )

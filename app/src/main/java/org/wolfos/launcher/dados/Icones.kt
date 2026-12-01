@@ -108,8 +108,60 @@ object Icones {
             val cor = if (vivo) glifo(d, IntArray(n * n)) else 0
             return (if (vivo) placaViva(alfa, cor) else doAlfa(alfa)).asImageBitmap()
         }
+        // ilustracao (jogo, foto, logo cheio de cores): o desenho de uma cor sairia um rabisco;
+        // no Vivos fica o icone de verdade, recortado no mesmo formato dos outros
+        if (vivo && ehIlustracao(d)) return recortado(d).asImageBitmap()
         val cor = glifo(d, alfa)
         return (if (vivo) placaViva(alfa, cor) else doAlfa(alfa)).asImageBitmap()
+    }
+
+    /** Muitas cores diferentes, cada uma com um bom pedaco do icone: e uma ilustracao. */
+    private fun ehIlustracao(d: Drawable): Boolean {
+        val n = 48
+        val px = IntArray(n * n)
+        d.toBitmap(n, n).let { b ->
+            (if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)).getPixels(px, 0, n, 0, 0, n, n)
+        }
+        val contagem = HashMap<Int, Int>()
+        var opacos = 0
+        for (p in px) {
+            if (p ushr 24 < 128) continue
+            opacos++
+            // baldes largos (3 bits por canal): degrades suaves caem em poucos baldes
+            val b = ((p shr 21) and 0x7 shl 6) or ((p shr 13) and 0x7 shl 3) or ((p shr 5) and 0x7)
+            contagem[b] = (contagem[b] ?: 0) + 1
+        }
+        if (opacos == 0) return false
+        val maior = contagem.values.max()
+        val relevantes = contagem.values.count { it > opacos * 0.03f }
+        return relevantes >= 7 && maior < opacos * 0.45f
+    }
+
+    /** O icone original, ampliado para encher e recortado na placa arredondada. */
+    private fun recortado(d: Drawable): Bitmap {
+        val n = TAMANHO
+        val saida = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val tela = Canvas(saida)
+        val margem = n * 0.03f
+        val caminho = android.graphics.Path().apply {
+            addRoundRect(margem, margem, n - margem, n - margem, n * 0.27f, n * 0.27f, android.graphics.Path.Direction.CW)
+        }
+        tela.clipPath(caminho)
+        tela.drawColor(0xFF1C1E26.toInt())
+        if (d is AdaptiveIconDrawable) {
+            // as camadas tem 108 unidades e as 72 do meio sao o icone: desenha as duas cheias
+            val sobra = n / 4
+            for (camada in listOf(d.background, d.foreground)) {
+                camada?.mutate()?.let { it.setBounds(-sobra, -sobra, n + sobra, n + sobra); it.draw(tela) }
+            }
+        } else {
+            // icone antigo (ja vem com a forma dele): um pouco maior, para encher a placa
+            val extra = (n * 0.08f).toInt()
+            val c = d.mutate()
+            c.setBounds(-extra, -extra, n + extra, n + extra)
+            c.draw(tela)
+        }
+        return saida
     }
 
     /**

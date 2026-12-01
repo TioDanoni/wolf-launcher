@@ -91,6 +91,40 @@ fun Player(musica: Musica, acoes: AcoesPlayer, modifier: Modifier = Modifier) {
     val poster = LocalEstiloInicio.current == EstiloInicio.POSTER
     // no Poster a capa e um disco; nos outros, um quadrado arredondado
     val formaCapa: androidx.compose.ui.graphics.Shape = if (poster) CircleShape else RoundedCornerShape(16.dp)
+    if (LocalEstiloInicio.current == EstiloInicio.FENDA) {
+        // na Fenda: a capa pequena, o nome, tocar/pausar na cor de destaque e, embaixo, a
+        // linha fina do tempo (o trecho ja tocado na cor da paleta)
+        Column(modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(cor.copy(alpha = 0.18f)).clickable(onClick = acoes.abrir),
+                ) {
+                    musica.capa?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.size(48.dp)) }
+                        ?: Icon(Icons.Outlined.MusicNote, contentDescription = null, tint = cor)
+                }
+                Column(Modifier.weight(1f).padding(horizontal = 12.dp).clickable(onClick = acoes.abrir)) {
+                    Text(musica.titulo, color = Texto, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = SombraTexto))
+                    Text(musica.artista, color = Texto.copy(alpha = 0.7f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = SombraTexto))
+                }
+                Botao(Icons.Rounded.SkipPrevious, "Anterior", acoes.anterior)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(46.dp).clip(CircleShape).clickable(onClick = acoes.tocarOuPausar),
+                ) {
+                    Icon(
+                        if (musica.tocando) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        contentDescription = if (musica.tocando) "Pausar" else "Tocar", tint = cor, modifier = Modifier.size(32.dp),
+                    )
+                }
+                Botao(Icons.Rounded.SkipNext, "Próxima", acoes.proxima)
+            }
+            Box(Modifier.padding(top = 8.dp).fillMaxWidth().height(2.dp).clip(CircleShape).background(Texto.copy(alpha = 0.22f))) {
+                Box(Modifier.fillMaxWidth(parte).height(2.dp).background(Brush.horizontalGradient(listOf(cor, segunda))))
+            }
+        }
+        return
+    }
     // sem cartao por tras: tudo flutua sobre o wallpaper
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
         Box(

@@ -328,6 +328,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val escondidasPainel: StateFlow<Set<PartePainel>> = _escondidasPainel.asStateFlow()
     fun moverParte(p: PartePainel, passo: Int) { arrumacao.mover(p, passo); _ordemPainel.value = arrumacao.ordem() }
     fun alternarParte(p: PartePainel) { arrumacao.alternar(p); _escondidasPainel.value = arrumacao.escondidas() }
+    private val _tamanhosPainel = MutableStateFlow(arrumacao.tamanhos())
+    val tamanhosPainel: StateFlow<Map<PartePainel, Int>> = _tamanhosPainel.asStateFlow()
+    fun tamanhoParte(p: PartePainel, t: Int) { arrumacao.definirTamanho(p, t); _tamanhosPainel.value = arrumacao.tamanhos() }
 
     // ---- Fase 3: rotinas, Modo Caca e chamadas perdidas
     val rotinas = org.wolfos.launcher.dados.Rotinas(app)

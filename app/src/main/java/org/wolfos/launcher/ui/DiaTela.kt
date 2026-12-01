@@ -124,7 +124,7 @@ fun DiaTela(estado: EstadoDia, acoes: AcoesDia) {
     ) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(bottom = 32.dp)) {
             Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp)) {
-                Text("Seu dia", color = Texto, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+                TituloTela("Seu dia")
                 Text(hoje.format(DATA_LONGA).replaceFirstChar { it.uppercase() }, color = TextoFraco, fontSize = 14.sp)
             }
             Resumo(estado, acoes)
@@ -233,7 +233,7 @@ private fun Resumo(estado: EstadoDia, acoes: AcoesDia) {
 private fun Numero(rotulo: String, valor: String, modifier: Modifier) {
     Column(modifier) {
         Text(rotulo, color = TextoFraco, fontSize = 12.5.sp)
-        Text(valor, color = Texto, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 2.dp))
+        Text(valor, style = cartaz(32.sp).copy(shadow = null), modifier = Modifier.padding(top = 2.dp))
     }
 }
 

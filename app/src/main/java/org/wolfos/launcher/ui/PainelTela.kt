@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -114,6 +115,10 @@ class EstadoPainel(
     val widgets: List<WidgetSalvo>,
     val ordem: List<PartePainel>,
     val escondidas: Set<PartePainel>,
+    /** 0 = pequeno, 1 = medio, 2 = grande (so das partes que tem tamanho). */
+    val tamanhos: Map<PartePainel, Int> = emptyMap(),
+    /** Os apps de casa inteligente instalados. */
+    val casa: List<org.wolfos.launcher.dados.AppInfo> = emptyList(),
 )
 
 /** O que o Painel faz. */
@@ -137,6 +142,8 @@ class AcoesPainel(
     val acoesWidgets: AcoesWidgets,
     val moverParte: (PartePainel, Int) -> Unit,
     val alternarParte: (PartePainel) -> Unit,
+    val tamanhoParte: (PartePainel, Int) -> Unit = { _, _ -> },
+    val abrirApp: (org.wolfos.launcher.dados.AppInfo) -> Unit = {},
 )
 
 private val HM = DateTimeFormatter.ofPattern("HH:mm")
@@ -158,7 +165,7 @@ fun PainelTela(estado: EstadoPainel, acoes: AcoesPainel) {
         Column(Modifier.fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 24.dp, end = 12.dp, top = 20.dp)) {
                 Column(Modifier.weight(1f)) {
-                    Text("Painel", color = Texto, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+                    TituloTela("Painel")
                     Text("Seu celular. Seu ritmo. Sua matilha.", color = TextoFraco, fontSize = 12.5.sp)
                 }
                 BotaoIcone(Icons.Outlined.Tune, "Personalizar painel") { personalizando = true }
@@ -169,6 +176,7 @@ fun PainelTela(estado: EstadoPainel, acoes: AcoesPainel) {
                 val visivel = when (parte) {
                     PartePainel.MUSICA -> estado.musica != null
                     PartePainel.TIMER -> estado.timer.fim > 0 || estado.timer.cronoInicio > 0 || estado.timer.cronoAcumulado > 0
+                    PartePainel.CASA -> estado.casa.isNotEmpty()
                     else -> true
                 }
                 if (!visivel) continue
@@ -181,8 +189,9 @@ fun PainelTela(estado: EstadoPainel, acoes: AcoesPainel) {
                             PartePainel.MUSICA -> estado.musica?.let { m ->
                                 Column(Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) { Player(m, acoes.acoesPlayer) }
                             }
-                            PartePainel.NOTAS -> NotasRapidas(estado.notas, acoes)
+                            PartePainel.NOTAS -> NotasRapidas(estado.notas, acoes, estado.tamanhos[PartePainel.NOTAS] ?: 1)
                             PartePainel.AGENDA -> Proximos(estado, acoes)
+                            PartePainel.CASA -> Casa(estado.casa, estado.tamanhos[PartePainel.CASA] ?: 1, acoes.abrirApp)
                             PartePainel.ARMAZENAMENTO -> Espaco()
                             PartePainel.WIDGETS -> WidgetsDoAndroid(estado.widgets, acoes.acoesWidgets)
                         }
@@ -212,10 +221,7 @@ fun PainelTela(estado: EstadoPainel, acoes: AcoesPainel) {
 @Composable
 private fun Titulo(texto: String, modifier: Modifier = Modifier, fim: (@Composable () -> Unit)? = null) {
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 22.dp, bottom = 8.dp)) {
-        Text(
-            texto.uppercase(), color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            letterSpacing = 0.12.em, modifier = Modifier.weight(1f),
-        )
+        Text(texto, style = cartaz(17.sp, MaterialTheme.colorScheme.primary).copy(shadow = null), modifier = Modifier.weight(1f))
         fim?.invoke()
     }
 }
@@ -425,7 +431,7 @@ private fun relogio(ms: Long): String {
 @Composable
 private fun EscolherTimer(t: TimerWolf, acoes: AcoesPainel, aoFechar: () -> Unit) {
     Folha(aoFechar) {
-        Text("Timer", color = Texto, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+        Text("Timer", style = cartaz(28.sp).copy(shadow = null), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
         SecaoMenu("Contagem regressiva")
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -451,7 +457,10 @@ private fun EscolherTimer(t: TimerWolf, acoes: AcoesPainel, aoFechar: () -> Unit
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NotasRapidas(notas: List<Nota>, acoes: AcoesPainel) {
+private fun NotasRapidas(notas: List<Nota>, acoes: AcoesPainel, tamanho: Int = 1) {
+    // o tamanho da parte: quantas linhas aparecem antes do "ver todas"
+    val limite = when (tamanho) { 0 -> 3; 1 -> 6; else -> Int.MAX_VALUE }
+    var todas by remember { mutableStateOf(false) }
     val cor = MaterialTheme.colorScheme.primary
     var escrevendo by remember { mutableStateOf(false) }
     var texto by remember { mutableStateOf("") }
@@ -503,7 +512,15 @@ private fun NotasRapidas(notas: List<Nota>, acoes: AcoesPainel) {
         )
     }
     // as tarefas por fazer primeiro, depois as notas, e as feitas no fim
-    for (n in notas.sortedWith(compareBy<Nota> { if (it.tarefa && it.feita) 2 else if (it.tarefa) 0 else 1 }.thenByDescending { it.criada })) {
+    val ordenadas = notas.sortedWith(compareBy<Nota> { if (it.tarefa && it.feita) 2 else if (it.tarefa) 0 else 1 }.thenByDescending { it.criada })
+    if (ordenadas.size > limite) {
+        Text(
+            if (todas) "Mostrar menos" else "Ver todas (${ordenadas.size})",
+            color = cor, fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 16.dp).clip(CircleShape).clickable { todas = !todas }.padding(horizontal = 8.dp, vertical = 6.dp),
+        )
+    }
+    for (n in if (todas) ordenadas else ordenadas.take(limite)) {
         key(n.id) {
             var apagar by remember { mutableStateOf(false) }
             Row(
@@ -546,7 +563,7 @@ private fun Proximos(estado: EstadoPainel, acoes: AcoesPainel) {
             modifier = Modifier.padding(horizontal = 24.dp).clickable(onClick = acoes.permitirAgenda),
         )
         estado.eventos.isEmpty() -> Text("Nada nas próximas 24 h.", color = TextoFraco, fontSize = 13.5.sp, modifier = Modifier.padding(horizontal = 24.dp))
-        else -> for (e in estado.eventos.take(3)) {
+        else -> for (e in estado.eventos.take(when (estado.tamanhos[PartePainel.AGENDA] ?: 1) { 0 -> 2; 1 -> 4; else -> 8 })) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clickable { acoes.abrirEvento(e) }.padding(horizontal = 24.dp, vertical = 8.dp),
@@ -582,6 +599,29 @@ private fun Espaco() {
     Barra(1f - livre.toFloat() / total, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
 }
 
+// ---------------------------------------------------------------- casa inteligente
+
+/** Os apps de casa inteligente instalados, a um toque (o tamanho muda o dos icones). */
+@Composable
+private fun Casa(apps: List<org.wolfos.launcher.dados.AppInfo>, tamanho: Int, abrir: (org.wolfos.launcher.dados.AppInfo) -> Unit) {
+    val lado = when (tamanho) { 0 -> 38.dp; 1 -> 48.dp; else -> 60.dp }
+    Titulo("Casa inteligente")
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+    ) {
+        for (app in apps) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.width(lado + 22.dp).clip(RoundedCornerShape(14.dp)).clickable { abrir(app) }.padding(vertical = 4.dp),
+            ) {
+                IconeApp(app, lado)
+                Text(app.nome, color = Texto.copy(alpha = 0.85f), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 5.dp))
+            }
+        }
+    }
+}
+
 // ---------------------------------------------------------------- widgets do Android
 
 @Composable
@@ -606,14 +646,25 @@ private fun WidgetsDoAndroid(widgets: List<WidgetSalvo>, acoes: AcoesWidgets) {
 @Composable
 private fun Personalizar(estado: EstadoPainel, acoes: AcoesPainel, aoFechar: () -> Unit) {
     Folha(aoFechar) {
-        Text("Personalizar painel", color = Texto, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+        Text("Personalizar painel", style = cartaz(28.sp).copy(shadow = null), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
         Text(
-            "A chave mostra ou esconde cada parte; as setas mudam a ordem. Timer e música só aparecem quando estão em uso.",
+            "A chave mostra ou esconde cada parte; as setas mudam a ordem; P, M e G mudam o tamanho. Timer e música só aparecem quando estão em uso.",
             color = TextoFraco, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 24.dp, vertical = 6.dp),
         )
         estado.ordem.forEachIndexed { i, p ->
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 4.dp, bottom = 4.dp)) {
-                Text(p.titulo, color = if (p in estado.escondidas) TextoFraco else Texto, fontSize = 16.sp, modifier = Modifier.weight(1f))
+                Text(p.titulo, color = if (p in estado.escondidas) TextoFraco else Texto, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                if (p.temTamanho) {
+                    val atual = estado.tamanhos[p] ?: 1
+                    listOf("P", "M", "G").forEachIndexed { t, letra ->
+                        Text(
+                            letra,
+                            color = if (t == atual) MaterialTheme.colorScheme.primary else TextoFraco,
+                            fontSize = 14.sp, fontWeight = if (t == atual) FontWeight.Bold else FontWeight.Normal,
+                            modifier = Modifier.clip(CircleShape).clickable { acoes.tamanhoParte(p, t) }.padding(horizontal = 8.dp, vertical = 8.dp),
+                        )
+                    }
+                }
                 BotaoIcone(Icons.Outlined.KeyboardArrowUp, "Subir", if (i > 0) Texto else TextoFraco.copy(alpha = 0.3f)) { acoes.moverParte(p, -1) }
                 BotaoIcone(Icons.Outlined.KeyboardArrowDown, "Descer", if (i < estado.ordem.lastIndex) Texto else TextoFraco.copy(alpha = 0.3f)) { acoes.moverParte(p, 1) }
                 Spacer(Modifier.width(6.dp))

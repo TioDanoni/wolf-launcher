@@ -373,6 +373,14 @@ private fun EscolherConversas(todas: List<Conversa>, fixadas: List<String>, aoAl
 /** O numero de mensagens nao lidas em cima da foto (cresce para "99+" sem cortar). */
 @Composable
 private fun SeloMatilha(n: Int, modifier: Modifier = Modifier) {
+    if (LocalEstiloInicio.current == EstiloInicio.POSTER) {
+        // no Poster: as garras (uma, duas ou tres) numa pastilha escura, para ler sobre a foto
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = modifier.height(19.dp).clip(CircleShape).background(Fundo.copy(alpha = 0.85f)).padding(horizontal = 5.dp),
+        ) { Garra(n.coerceIn(1, 3), 11.dp) }
+        return
+    }
     val texto = if (n > 99) "99+" else n.toString()
     Box(
         contentAlignment = Alignment.Center,

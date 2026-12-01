@@ -323,7 +323,7 @@ fun Inicio(
         if (pedindoBloqueio) {
             Folha({ pedindoBloqueio = false }) {
                 Text(
-                    "Bloquear com dois toques", color = Texto, fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
+                    "Bloquear com dois toques", style = cartaz(28.sp).copy(shadow = null),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
                 Text(
@@ -344,7 +344,7 @@ fun Inicio(
             val fechar = { menuAberto = false }
             Folha(fechar) {
                 Text(
-                    "WolfLauncher", color = Texto, fontSize = 21.sp, fontWeight = FontWeight.SemiBold,
+                    "WolfLauncher", style = cartaz(28.sp).copy(shadow = null),
                     modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
                 )
                 SecaoMenu("Tela inicial")

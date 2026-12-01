@@ -91,7 +91,7 @@ fun MenuApp(app: AppInfo, aberto: Boolean, aoFechar: () -> Unit, acoes: AcoesApp
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
             IconeApp(app, 52.dp)
             Column(Modifier.padding(start = 16.dp)) {
-                Text(app.nome, color = Texto, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(app.nome, style = cartaz(28.sp).copy(shadow = null), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     listOfNotNull(
                         if (favorito) "nos favoritos" else null,

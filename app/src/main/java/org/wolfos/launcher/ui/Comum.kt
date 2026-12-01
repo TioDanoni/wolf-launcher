@@ -54,14 +54,8 @@ fun IconeApp(app: AppInfo, tamanho: Dp, modifier: Modifier = Modifier) {
 /** Titulo pequeno de secao, em maiusculas e espacado ("PARA AGORA", "APPS"). */
 @Composable
 fun Rotulo(texto: String, modifier: Modifier = Modifier, cor: androidx.compose.ui.graphics.Color = TextoFraco) {
-    Text(
-        texto.uppercase(),
-        color = cor,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.6.sp,
-        modifier = modifier,
-    )
+    // os titulos de secao tambem vao na fonte de cartaz
+    Text(texto, fontFamily = FonteUivo, color = cor, fontSize = 15.sp, letterSpacing = 1.8.sp, modifier = modifier)
 }
 
 /**
@@ -151,7 +145,7 @@ fun Cabecalho(titulo: String, aoFechar: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 8.dp, top = 24.dp, bottom = 8.dp),
     ) {
-        Text(titulo, fontSize = 40.sp, fontWeight = FontWeight.Medium, color = Texto, modifier = Modifier.weight(1f))
+        TituloTela(titulo, Modifier.weight(1f))
         Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier.size(48.dp).clip(CircleShape).clickable(onClick = aoFechar),

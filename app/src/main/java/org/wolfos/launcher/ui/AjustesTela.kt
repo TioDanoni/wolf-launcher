@@ -208,6 +208,8 @@ class AcoesAjustes(
     val alternarDistracao: (AppInfo) -> Unit,
     val permitirChamadas: () -> Unit,
     val permitirUso: () -> Unit,
+    val salvarBackup: () -> Unit,
+    val restaurarBackup: () -> Unit,
 )
 
 /** As paginas de dentro dos ajustes (a tela principal pode abrir direto numa delas). */
@@ -794,6 +796,18 @@ private fun AbaSistema(estado: EstadoAjustes, acoes: AcoesAjustes) {
     LinhaMenu(
         Icons.Outlined.Lock, "Bloquear a tela", "serviço de acessibilidade (não lê nada da tela)",
         fim = { Valor(if (estado.bloqueioLigado) "ligado" else "ligar") }, aoTocar = acoes.ligarBloqueio,
+    )
+
+    SecaoMenu("Backup")
+    LinhaMenu(
+        Icons.Outlined.Download, "Salvar backup dos ajustes",
+        "favoritos, rotinas, notas, gestos, cores e o que o launcher aprendeu, num arquivo só",
+        fim = { Seta() }, aoTocar = { acoes.salvarBackup() },
+    )
+    LinhaMenu(
+        Icons.Outlined.Update, "Restaurar backup",
+        "troca os ajustes de agora pelos do arquivo (os widgets não entram)",
+        fim = { Seta() }, aoTocar = { acoes.restaurarBackup() },
     )
 
     SecaoMenu("Atualizações")

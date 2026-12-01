@@ -57,7 +57,7 @@ fun InsightsFolha(porPacote: Map<String, AppInfo>, aoFechar: () -> Unit) {
         value = withContext(Dispatchers.IO) { Insights.semana(contexto, 14) }
     }
     Folha(aoFechar) {
-        Text("Wolf Insights", color = Texto, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+        Text("Wolf Insights", style = cartaz(28.sp).copy(shadow = null), modifier = Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
         Text("Como você usou o celular nos últimos 7 dias", color = TextoFraco, fontSize = 13.5.sp, modifier = Modifier.padding(horizontal = 24.dp))
         val d = dias
         if (d == null) {
@@ -130,7 +130,7 @@ fun InsightsFolha(porPacote: Map<String, AppInfo>, aoFechar: () -> Unit) {
 private fun Grande(rotulo: String, valor: String, modifier: Modifier, sub: String? = null) {
     Column(modifier) {
         Text(rotulo, color = TextoFraco, fontSize = 12.5.sp)
-        Text(valor, color = Texto, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+        Text(valor, style = cartaz(32.sp).copy(shadow = null))
         if (sub != null) Text(sub, color = TextoFraco, fontSize = 12.sp)
     }
 }

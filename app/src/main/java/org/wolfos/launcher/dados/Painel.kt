@@ -9,15 +9,31 @@ import android.provider.AlarmClock
 import androidx.compose.runtime.Immutable
 
 /** As partes do Painel (deslizar para a esquerda), na ordem padrao. */
-enum class PartePainel(val titulo: String) {
+enum class PartePainel(val titulo: String, /** Da para escolher o tamanho (P, M, G). */ val temTamanho: Boolean = false) {
     CLIMA_BATERIA("Clima e bateria"),
     CONTROLES("Controles rápidos"),
     TIMER("Timer"),
     MUSICA("Música"),
-    NOTAS("Notas e tarefas"),
-    AGENDA("Próximos compromissos"),
+    NOTAS("Notas e tarefas", true),
+    AGENDA("Próximos compromissos", true),
+    CASA("Casa inteligente", true),
     ARMAZENAMENTO("Armazenamento"),
     WIDGETS("Widgets do Android"),
+}
+
+/**
+ * Os apps de casa inteligente instalados (Google Home, SmartThings, Alexa, Tuya...). O
+ * Android so deixa o proprio sistema comandar lampadas e tomadas direto; o launcher
+ * leva ate o app certo com um toque.
+ */
+object CasaInteligente {
+    private val PISTAS = listOf(
+        "chromecast.app", "smartthings", "amazon.dee.app", "tuya", "smartlife", "xiaomi.smarthome", "mihome", "ewelink",
+        "homeassistant", "home_assistant", "philips.lighting", "tplink.kasa", "tplink.iot", "yeelight", "positivo.casa",
+        "intelbras", "sonoff", "broadlink", "govee", "wiz.", "ring.", "nest", "alexa", "homekit", "elgin.smart", "geonav",
+    )
+
+    fun apps(apps: List<AppInfo>): List<AppInfo> = apps.filter { a -> PISTAS.any { it in a.pacote.lowercase() } }
 }
 
 /** A ordem e o que esta escondido no Painel. */
@@ -41,6 +57,11 @@ class ArrumacaoPainel(contexto: Context) {
         l[i] = l[j].also { l[j] = l[i] }
         prefs.edit().putString("ordem", l.joinToString(",") { it.name }).apply()
     }
+
+    /** O tamanho de cada parte: 0 = pequeno, 1 = medio, 2 = grande. */
+    fun tamanhos(): Map<PartePainel, Int> = PartePainel.entries.filter { it.temTamanho }.associateWith { prefs.getInt("tam_${it.name}", 1) }
+
+    fun definirTamanho(p: PartePainel, t: Int) = prefs.edit().putInt("tam_${p.name}", t.coerceIn(0, 2)).apply()
 
     fun alternar(p: PartePainel) {
         val e = escondidas()

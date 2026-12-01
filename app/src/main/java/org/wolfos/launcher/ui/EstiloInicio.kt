@@ -1,7 +1,12 @@
 package org.wolfos.launcher.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -56,5 +61,14 @@ fun Garra(n: Int = 3, altura: Dp = 13.dp, cor: Color = MaterialTheme.colorScheme
                 cor,
             )
         }
+    }
+}
+
+/** O titulo de uma tela: as garras e o nome na fonte de cartaz (a assinatura do launcher). */
+@Composable
+fun TituloTela(texto: String, modifier: Modifier = Modifier) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
+        Garra(3, 20.dp)
+        Text(texto, style = cartaz(38.sp), maxLines = 1, modifier = Modifier.padding(start = 10.dp))
     }
 }
