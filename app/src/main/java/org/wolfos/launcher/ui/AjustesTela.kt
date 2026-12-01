@@ -448,8 +448,8 @@ private fun AbaVisual(estado: EstadoAjustes, acoes: AcoesAjustes) {
     )
 
     SecaoMenu("Fundo")
-    LinhaMenu(Icons.Outlined.Brightness6, "Escurecer o wallpaper", "o quanto a tela inicial escurece para o texto ler bem")
-    val niveis = listOf("LEVE" to "Leve", "MEDIO" to "Médio", "FORTE" to "Forte")
+    LinhaMenu(Icons.Outlined.Brightness6, "Escurecer o wallpaper", "na tela inicial; “Nada” deixa o wallpaper limpo")
+    val niveis = listOf("NADA" to "Nada", "LEVE" to "Leve", "MEDIO" to "Médio", "FORTE" to "Forte")
     Pilulas(niveis.map { it.second }, niveis.indexOfFirst { it.first == estado.escuroInicio }) { acoes.escuroInicio(niveis[it].first) }
     LinhaMenu(
         Icons.Outlined.AutoAwesome, "Fundo animado", "a aurora se mexe devagar (gasta um pouquinho de bateria)",

@@ -88,7 +88,6 @@ fun FileiraMatilha(
     perdidas: Set<String> = emptySet(),
 ) {
     Column(modifier) {
-        TituloMatilha()
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Top,
@@ -220,7 +219,6 @@ fun FileiraConversas(
 ) {
     var escolhendo by remember { mutableStateOf(false) }
     Column(modifier) {
-        TituloMatilha()
         Row(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Top,
@@ -367,15 +365,6 @@ private fun EscolherConversas(todas: List<Conversa>, fixadas: List<String>, aoAl
 }
 
 /** "Matilha" com um traco na cor de destaque. */
-@Composable
-private fun TituloMatilha() {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, bottom = 10.dp)) {
-        Icon(Icons.Outlined.Pets, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp).padding(end = 0.dp))
-        Text("Matilha", color = Texto, fontSize = 15.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = SombraTexto), modifier = Modifier.padding(start = 8.dp))
-        Box(Modifier.padding(start = 10.dp).width(26.dp).height(2.dp).clip(CircleShape).background(degradeH()))
-    }
-}
-
 /** O numero de mensagens nao lidas em cima da foto (cresce para "99+" sem cortar). */
 @Composable
 private fun SeloMatilha(n: Int, modifier: Modifier = Modifier) {

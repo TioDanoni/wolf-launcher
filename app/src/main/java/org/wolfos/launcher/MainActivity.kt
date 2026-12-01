@@ -576,12 +576,14 @@ private fun Tela(vm: LauncherViewModel, home: Int, noite: Boolean, hora: Int) {
     )
 
     // fora do inicio o wallpaper escurece mais (o texto fica legivel sobre qualquer fundo)
+    // no inicio o wallpaper aparece limpo; so escurece se a pessoa pedir nos ajustes
     val escuroDoInicio = when (escuroInicio) {
-        "LEVE" -> 0.30f
-        "FORTE" -> 0.62f
-        else -> 0.45f
+        "LEVE" -> 0.18f
+        "MEDIO" -> 0.32f
+        "FORTE" -> 0.5f
+        else -> 0f
     }
-    val escuro by animateFloatAsState(if (tela == Telas.INICIO) escuroDoInicio else 0.88f, label = "escuro")
+    val escuro by animateFloatAsState(if (tela == Telas.INICIO) escuroDoInicio else 0.86f, label = "escuro")
 
     Box(Modifier.fillMaxSize()) {
         Aurora(

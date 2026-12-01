@@ -72,7 +72,17 @@ import org.wolfos.launcher.dados.Uso
 
 /** Estado do launcher: os apps (lidos fora da tela), os favoritos e a atualizacao. */
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
-    val preferencias = Preferencias(app)
+    val preferencias = Preferencias(app).also { pr ->
+        // o visual novo (0.27): o wallpaper limpo, sem o veu escuro e sem a marca no topo,
+        // e o relogio Vertical redesenhado. Aplica uma vez; depois vale o que a pessoa escolher.
+        val p = app.getSharedPreferences("ajustes", android.content.Context.MODE_PRIVATE)
+        if (!p.getBoolean("visual_027", false)) {
+            p.edit().putBoolean("visual_027", true).apply()
+            pr.escuroInicio = "NADA"
+            pr.mostrarMarca = false
+            pr.estiloRelogio = EstiloRelogio.VERTICAL.name
+        }
+    }
 
     // ---- os apps: como o Android entrega, com os nomes trocados, e sem os escondidos
     private val personal = Personalizacao(app)

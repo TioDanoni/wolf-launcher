@@ -141,8 +141,7 @@ fun ListaInicio(
             Column(Modifier.fillMaxSize()) {
                 if (l != null) {
                     Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp)) {
-                        Text(l, fontSize = 30.sp, fontWeight = FontWeight.Bold, style = TextStyle(brush = degrade(), shadow = SombraTexto))
-                        Text("  ${itens.size} app(s)", color = TextoFraco, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                        Text(l, color = MaterialTheme.colorScheme.primary, fontSize = 34.sp, fontWeight = FontWeight.Light, style = TextStyle(shadow = SombraTexto), modifier = Modifier.weight(1f))
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier.size(36.dp).clip(CircleShape).clickable { letra = null },
@@ -282,8 +281,8 @@ private fun LinhaInicio(app: AppInfo, avisos: Int, ultima: String?, sugerido: Bo
                     Text(
                         app.nome,
                         color = Texto,
-                        fontSize = 16.5.sp,
-                        fontWeight = if (avisos > 0 || tocando) FontWeight.SemiBold else FontWeight.Normal,
+                        fontSize = 17.sp,
+                        fontWeight = if (avisos > 0 || tocando) FontWeight.SemiBold else FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         style = TextStyle(shadow = SombraTexto),

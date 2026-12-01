@@ -118,26 +118,21 @@ fun IconeTempo(codigo: Int, dia: Boolean, tamanho: androidx.compose.ui.unit.Dp) 
 /** O clima do topo: icone animado, a temperatura e o resumo do dia. Tocar atualiza. */
 @Composable
 fun TempoAgora(p: Previsao, unidade: String, aoTocar: () -> Unit, modifier: Modifier = Modifier) {
+    // uma linha so: o desenho, a temperatura e o tempo; a chuva so quando importa
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = modifier.clip(RoundedCornerShape(16.dp)).clickable(onClick = aoTocar).padding(vertical = 4.dp, horizontal = 4.dp),
+        modifier = modifier.clip(CircleShape).clickable(onClick = aoTocar).padding(vertical = 4.dp, horizontal = 4.dp),
     ) {
-        IconeTempo(p.codigo, p.dia, 28.dp)
+        IconeTempo(p.codigo, p.dia, 20.dp)
         Text(
             "${p.graus}$unidade",
-            color = Texto, fontSize = 26.sp, fontWeight = FontWeight.Light,
+            color = Texto, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
             style = TextStyle(shadow = SombraTexto),
-            modifier = Modifier.padding(start = 10.dp),
-        )
-        Box(Modifier.padding(horizontal = 12.dp).size(width = 1.dp, height = 20.dp).background(Texto.copy(alpha = 0.35f)))
-        Text(
-            Tempo.descricao(p.codigo),
-            color = Texto.copy(alpha = 0.9f), fontSize = 14.sp, maxLines = 1,
-            style = TextStyle(shadow = SombraTexto),
+            modifier = Modifier.padding(start = 8.dp),
         )
         Text(
-            "  ·  ${p.maxima}°/${p.minima}°" + if (p.chuva >= 30) "  ·  chuva ${p.chuva}%" else "",
-            color = Texto.copy(alpha = 0.55f), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            "  " + Tempo.descricao(p.codigo) + if (p.chuva >= 50) " · chuva ${p.chuva}%" else "",
+            color = Texto.copy(alpha = 0.85f), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = TextStyle(shadow = SombraTexto),
         )
     }
@@ -169,17 +164,6 @@ fun CompromissosDoDia(eventos: List<Evento>, temAgenda: Boolean, acoes: AcoesCom
     val fimDoDia = org.wolfos.launcher.dados.Uso.inicioDoDia() + 24 * 3_600_000L
     val hoje = eventos.filter { it.inicio < fimDoDia && it.fim > agora }.take(3)
     Column(modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp)) {
-            Text("Hoje", color = Texto, fontSize = 14.sp, fontWeight = FontWeight.Medium, style = TextStyle(shadow = SombraTexto))
-            Box(Modifier.padding(start = 10.dp).size(width = 26.dp, height = 2.dp).clip(CircleShape).background(degradeH()))
-            Box(Modifier.weight(1f))
-            if (temAgenda) {
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier.size(32.dp).clip(CircleShape).clickable(onClick = acoes.novo),
-                ) { Icon(Icons.Outlined.Add, contentDescription = "Novo compromisso", tint = cor, modifier = Modifier.size(20.dp)) }
-            }
-        }
         when {
             !temAgenda -> LinhaCompromisso(null, "Ver os compromissos da Google Agenda", null, "Permitir", acoes.permitir, acoes.permitir)
             hoje.isEmpty() -> Text(
@@ -216,16 +200,18 @@ private fun LinhaCompromisso(hora: String?, titulo: String, sub: String?, botao:
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = aoTocar)
-            .padding(horizontal = 4.dp, vertical = 6.dp),
+            .padding(horizontal = 6.dp, vertical = 4.dp),
     ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(degrade()))
+        // "14:10  Trabalho  em 2 h": a hora na cor de destaque, tudo numa linha
         if (hora != null) {
-            Text(hora, color = cor, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 10.dp).width(46.dp))
+            Text(hora, color = cor, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, style = TextStyle(shadow = SombraTexto), modifier = Modifier.width(52.dp))
         }
-        Column(Modifier.weight(1f).padding(start = if (hora == null) 10.dp else 0.dp)) {
-            Text(titulo, color = Texto, fontSize = 14.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, style = TextStyle(shadow = SombraTexto))
-            if (sub != null) Text(sub, color = Texto.copy(alpha = 0.55f), fontSize = 12.sp)
-        }
+        Text(
+            titulo, color = Texto, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(shadow = SombraTexto), modifier = Modifier.weight(1f, fill = false),
+        )
+        if (sub != null) Text("  $sub", color = Texto.copy(alpha = 0.7f), fontSize = 13.5.sp, maxLines = 1, style = TextStyle(shadow = SombraTexto))
+        Box(Modifier.weight(1f))
         if (botao != null) {
             Box(
                 Modifier.clip(CircleShape).background(cor.copy(alpha = 0.2f)).clickable(onClick = aoBotao)

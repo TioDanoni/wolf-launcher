@@ -260,10 +260,10 @@ fun Inicio(
                 if (estiloRelogio == EstiloRelogio.CLASSICO) {
                     Relogio(clima.takeIf { tempo == null }, Modifier.padding(start = 6.dp, top = 22.dp))
                 } else {
-                    RelogioGrande(estiloRelogio, Modifier.padding(start = 4.dp, top = 16.dp), escalaRelogio)
+                    RelogioGrande(estiloRelogio, Modifier.padding(start = 2.dp, top = 28.dp), escalaRelogio)
                 }
-                tempo?.let { Box(Modifier.padding(start = 2.dp, top = 10.dp).entrada(1)) { it() } }
-                compromissos?.let { Box(Modifier.padding(top = 12.dp).entrada(2)) { it() } }
+                tempo?.let { Box(Modifier.padding(start = 2.dp, top = 6.dp).entrada(1)) { it() } }
+                compromissos?.let { Box(Modifier.padding(top = 6.dp).entrada(2)) { it() } }
                 // a faixa do agora: primeiro o que falta para o launcher funcionar direito
                 Column(Modifier.padding(top = 14.dp).entrada(3), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (!ehPadrao) FaixaLimpa("⌂", "Usar o WolfLauncher como tela inicial", "Definir", acoes.definirPadrao)

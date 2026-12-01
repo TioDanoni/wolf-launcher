@@ -70,12 +70,12 @@ class Preferencias(contexto: Context) {
 
     /** A marca "WolfLauncher" no topo da tela inicial. */
     var mostrarMarca: Boolean
-        get() = prefs.getBoolean("mostrar_marca", true)
+        get() = prefs.getBoolean("mostrar_marca", false)
         set(v) = prefs.edit().putBoolean("mostrar_marca", v).apply()
 
     /** O quanto o wallpaper escurece na tela inicial: LEVE, MEDIO ou FORTE. */
     var escuroInicio: String
-        get() = prefs.getString("escuro_inicio", "MEDIO") ?: "MEDIO"
+        get() = prefs.getString("escuro_inicio", "NADA") ?: "NADA"
         set(v) = prefs.edit().putString("escuro_inicio", v).apply()
 
     /** O que cada gesto faz (o "tocar duas vezes" antigo vira Bloquear ou Nada). */

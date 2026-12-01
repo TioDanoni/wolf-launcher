@@ -199,41 +199,46 @@ fun RelogioGrande(estilo: EstiloRelogio, modifier: Modifier = Modifier, escala: 
             )
         }
 
-        // a hora grande e fina, o dia da semana embaixo e a data com um traco na cor da paleta
+        // a hora grande e bem fina, com os dois-pontos na cor de destaque; embaixo, numa
+        // linha so, o dia, a data e a bateria. Sem caixas, sem tracos: o wallpaper respira.
         EstiloRelogio.VERTICAL -> Column(modifier) {
-            Digitos(
-                momento.format(HHMM),
-                TextStyle(
-                    fontSize = 84.sp * e,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
-                    lineHeight = 84.sp * e,
-                    brush = Brush.verticalGradient(0.55f to Texto, 1f to Texto.copy(alpha = 0.82f)),
+            val hm = momento.format(HHMM)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                val grande = TextStyle(
+                    fontSize = 92.sp * e,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Thin,
+                    lineHeight = 92.sp * e,
+                    letterSpacing = (-0.02).em,
+                    color = Texto,
                     shadow = SombraTexto,
-                ),
-            )
-            Text(
-                semana,
-                style = TextStyle(fontSize = 28.sp * e, color = Texto, shadow = SombraTexto),
-                modifier = Modifier.padding(start = 4.dp),
-            )
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 4.dp, top = 6.dp)) {
-                Box(Modifier.size(width = 3.dp, height = 18.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Brush.verticalGradient(listOf(primaria, segunda))))
-                Text(data, color = Texto.copy(alpha = 0.75f), fontSize = 16.sp, style = TextStyle(shadow = SombraTexto), modifier = Modifier.padding(start = 10.dp))
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                )
+                Digitos(hm.substring(0, 2), grande)
+                Text(":", style = grande.copy(color = primaria, fontWeight = androidx.compose.ui.text.font.FontWeight.Light), modifier = Modifier.padding(horizontal = 2.dp).offset(y = (-4).dp * e))
+                Digitos(hm.substring(3, 5), grande)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(start = 6.dp, top = 8.dp)) {
+                Text(
+                    "$semana, $data",
+                    color = Texto, fontSize = 16.sp,
+                    fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
+                    style = TextStyle(shadow = SombraTexto),
+                )
                 // a bateria ao lado da data (le de novo a cada minuto, junto com o relogio)
                 val contexto = androidx.compose.ui.platform.LocalContext.current
                 val bateria = androidx.compose.runtime.remember(momento.minute) { org.wolfos.launcher.dados.Bateria.estado(contexto) }
                 bateria?.let { (pct, carregando) ->
-                    Text("   ·   ", color = Texto.copy(alpha = 0.4f), fontSize = 16.sp)
+                    Box(Modifier.padding(horizontal = 10.dp).size(3.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Texto.copy(alpha = 0.6f)))
                     if (carregando) {
                         androidx.compose.material3.Icon(
                             androidx.compose.material.icons.Icons.Outlined.Bolt, contentDescription = "Carregando",
-                            tint = primaria, modifier = Modifier.size(16.dp),
+                            tint = primaria, modifier = Modifier.size(15.dp),
                         )
                     }
                     Text(
                         "$pct%",
-                        color = if (pct <= 15 && !carregando) androidx.compose.ui.graphics.Color(0xFFFF6B6B) else Texto.copy(alpha = 0.75f),
-                        fontSize = 16.sp, style = TextStyle(shadow = SombraTexto),
+                        color = if (pct <= 15 && !carregando) androidx.compose.ui.graphics.Color(0xFFFF6B6B) else Texto.copy(alpha = 0.85f),
+                        fontSize = 15.sp, style = TextStyle(shadow = SombraTexto),
                     )
                 }
             }

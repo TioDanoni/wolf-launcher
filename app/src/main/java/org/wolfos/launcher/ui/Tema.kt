@@ -30,7 +30,7 @@ val Texto = Color(0xFFECEEF3)
 val TextoFraco = Color(0x99ECEEF3)
 
 /** Sombra leve para o texto ler bem sobre qualquer wallpaper. */
-val SombraTexto = androidx.compose.ui.graphics.Shadow(Color(0x99000000), Offset(0f, 2f), 10f)
+val SombraTexto = androidx.compose.ui.graphics.Shadow(Color(0xB3000000), Offset(0f, 1.5f), 14f)
 
 /** A cor do modo noite: mais calma que o laranja. */
 val Lilas = Color(0xFFB98CFF)
@@ -106,25 +106,23 @@ fun Aurora(acento: Color, escuro: Float, segunda: Color = Color(0xFF4C8DFF), mod
     }
     Canvas(modifier.fillMaxSize()) {
         if (degrade) {
-            // na tela inicial o wallpaper aparece em cima e escurece embaixo, onde ficam os apps
-            drawRect(
-                Brush.verticalGradient(
-                    0f to Fundo.copy(alpha = escuro * 0.3f),
-                    0.45f to Fundo.copy(alpha = escuro * 0.75f),
-                    1f to Fundo.copy(alpha = (escuro * 2f).coerceAtMost(0.92f)),
-                )
-            )
-        } else {
-            drawRect(Fundo.copy(alpha = escuro))
+            // na tela inicial: o wallpaper limpo, sem veu e sem brilhos. So uma sombra
+            // preta (nao cinza) bem fina no topo, pela barra de status, e outra embaixo, onde
+            // ficam o player e a Matilha. O resto e o escurecer que a pessoa escolheu.
+            if (escuro > 0f) drawRect(Color.Black.copy(alpha = escuro))
+            drawRect(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.28f), 0.14f to Color.Transparent))
+            drawRect(Brush.verticalGradient(0.62f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.55f)))
+            return@Canvas
         }
+        drawRect(Fundo.copy(alpha = escuro))
         val f = fase?.value ?: 0f
         val raio = size.maxDimension * 0.75f
         fun brilho(cor: Color, alfa: Float, x: Float, y: Float, r: Float = raio) {
             val c = Offset(size.width * x, size.height * y)
             drawCircle(Brush.radialGradient(listOf(cor.copy(alpha = alfa), Color.Transparent), center = c, radius = r), radius = r, center = c)
         }
-        brilho(acento, 0.20f + 0.06f * sin(f * 2), 0.1f + 0.10f * sin(f), 0.08f + 0.06f * cos(f))
-        brilho(segunda, 0.14f + 0.05f * cos(f * 2), 0.95f - 0.10f * cos(f), 0.9f - 0.05f * sin(f))
+        brilho(acento, 0.12f + 0.04f * sin(f * 2), 0.1f + 0.10f * sin(f), 0.08f + 0.06f * cos(f))
+        brilho(segunda, 0.08f + 0.03f * cos(f * 2), 0.95f - 0.10f * cos(f), 0.9f - 0.05f * sin(f))
         if (fase != null) {
             // um terceiro brilho, fraco, que atravessa o meio
             brilho(segunda, 0.08f, 0.5f + 0.35f * sin(f + 1.3f), 0.55f + 0.15f * cos(f * 1.5f), raio * 0.6f)
