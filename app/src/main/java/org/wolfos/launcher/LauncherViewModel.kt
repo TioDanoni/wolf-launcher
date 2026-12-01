@@ -82,6 +82,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             pr.mostrarMarca = false
             pr.estiloRelogio = EstiloRelogio.VERTICAL.name
         }
+        // 0.29: os icones numa cor so combinam com o visual novo. Aplica uma vez.
+        if (!p.getBoolean("icones_029", false)) {
+            p.edit().putBoolean("icones_029", true).apply()
+            pr.estiloIcones = "LINHA"
+        }
     }
 
     // ---- os apps: como o Android entrega, com os nomes trocados, e sem os escondidos

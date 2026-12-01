@@ -442,7 +442,7 @@ private fun AbaVisual(estado: EstadoAjustes, acoes: AcoesAjustes) {
     ) {
         for (app in (estado.favoritos + estado.todosApps).distinctBy { it.chave }.take(6)) IconeApp(app, 40.dp)
     }
-    val estilos = listOf("ORIGINAL" to "Coloridos", "LINHA" to "Em linha", "PALETA" to "Na cor da paleta", "CINZA" to "Cinza suave")
+    val estilos = listOf("LINHA" to "Brancos (uma cor só)", "PALETA" to "Na cor da paleta", "CINZA" to "Cinza suave", "ORIGINAL" to "Coloridos")
     Pilulas(estilos.map { it.second }, estilos.indexOfFirst { it.first == estado.estiloIcones }) { acoes.estiloIcones(estilos[it].first) }
     Text(
         "“Em linha” e “Na cor da paleta” usam o ícone temático do Android 13+; app sem ele aparece em cinza.",

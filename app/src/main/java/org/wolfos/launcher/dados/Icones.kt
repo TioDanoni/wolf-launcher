@@ -33,7 +33,7 @@ data class PacoteIcones(val pacote: String, val nome: String)
  * Os icones dos apps, carregados so quando aparecem na tela e guardados num cache
  * pequeno. O estilo vale para o launcher inteiro:
  * - ORIGINAL: o icone colorido do app;
- * - LINHA: o icone tematico do Android 13+ em branco (fino, numa cor so);
+ * - LINHA: todos numa cor so (branco): o icone tematico do app ou um desenho tirado dele;
  * - PALETA: o mesmo, pintado na cor da paleta na hora de desenhar;
  * - CINZA: o icone do app sem cor, suave;
  * - "pack:<pacote>": o desenho de um pacote de icones instalado.
@@ -41,9 +41,6 @@ data class PacoteIcones(val pacote: String, val nome: String)
 object Icones {
     private const val TAMANHO = 112
     private val cache = LruCache<String, ImageBitmap>(300)
-
-    /** Os apps sem icone tematico (no LINHA/PALETA viram cinza e nao recebem a cor). */
-    private val semTema: MutableSet<String> = Collections.synchronizedSet(HashSet())
 
     @Volatile
     var estilo: String = "ORIGINAL"
@@ -56,7 +53,6 @@ object Icones {
         if (novo == estilo) return
         estilo = novo
         cache.evictAll()
-        semTema.clear()
         mapaDoPacote = null
         versao.intValue++
     }
@@ -64,7 +60,8 @@ object Icones {
     fun daMemoria(app: AppInfo): ImageBitmap? = cache.get(app.chave)
 
     /** Pintar este icone com a cor da paleta (so no estilo PALETA, e so os que tem tema). */
-    fun tingir(app: AppInfo): Boolean = estilo == "PALETA" && app.chave !in semTema
+    @Suppress("UNUSED_PARAMETER")
+    fun tingir(app: AppInfo): Boolean = estilo == "PALETA"
 
     suspend fun carregar(contexto: Context, app: AppInfo): ImageBitmap? {
         cache.get(app.chave)?.let { return it }
@@ -85,26 +82,120 @@ object Icones {
         contexto.packageManager.getActivityIcon(ComponentName(app.pacote, app.atividade)).toBitmap(TAMANHO, TAMANHO).asImageBitmap()
 
     /**
-     * O icone numa cor so (branco): a camada monocromatica que o app entrega para os
-     * icones tematicos (Android 13+); sem ela, o icone em tons de cinza.
+     * O icone numa cor so (branco), para todos os apps ficarem iguais: a camada
+     * monocromatica que o app entrega (Android 13+) ou, sem ela, um desenho tirado do
+     * proprio icone ([glifo]). Os dois saem do mesmo tamanho.
      */
     private fun emLinha(contexto: Context, app: AppInfo): ImageBitmap {
         val d = contexto.packageManager.getActivityIcon(ComponentName(app.pacote, app.atividade))
         // mutate: o Android guarda os icones em cache, e o filtro nao pode vazar para o colorido
         val mono = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) (d as? AdaptiveIconDrawable)?.monochrome?.mutate() else null
-        val bmp = Bitmap.createBitmap(TAMANHO, TAMANHO, Bitmap.Config.ARGB_8888)
-        val tela = Canvas(bmp)
+        val n = TAMANHO
+        val alfa = IntArray(n * n)
         if (mono != null) {
+            val bmp = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
             // a camada tem 108 unidades e so as 72 do meio aparecem: estica 25% para cada lado
-            val sobra = TAMANHO / 4
-            mono.setBounds(-sobra, -sobra, TAMANHO + sobra, TAMANHO + sobra)
+            val sobra = n / 4
+            mono.setBounds(-sobra, -sobra, n + sobra, n + sobra)
             mono.colorFilter = PorterDuffColorFilter(android.graphics.Color.WHITE, PorterDuff.Mode.SRC_IN)
-            mono.draw(tela)
+            mono.draw(Canvas(bmp))
+            val px = IntArray(n * n)
+            bmp.getPixels(px, 0, n, 0, 0, n, n)
+            for (k in px.indices) alfa[k] = px[k] ushr 24
         } else {
-            semTema += app.chave
-            desenharSemCor(d, tela, 1f)
+            glifo(d, alfa)
         }
-        return bmp.asImageBitmap()
+        return doAlfa(alfa).asImageBitmap()
+    }
+
+    /**
+     * Tira um desenho de uma cor so de um icone colorido. Tres casos:
+     * - o icone tem uma "placa" de fundo de uma cor (a maioria): fica o que e diferente dela;
+     * - e uma forma cheia com degrade (sem cor dominante): fica o que foge da cor media;
+     * - e um logo solto sobre o transparente: fica a silhueta.
+     */
+    private fun glifo(d: Drawable, alfa: IntArray) {
+        val n = TAMANHO
+        val px = IntArray(n * n)
+        d.toBitmap(n, n).let { b ->
+            (if (b.config == Bitmap.Config.ARGB_8888) b else b.copy(Bitmap.Config.ARGB_8888, false)).getPixels(px, 0, n, 0, 0, n, n)
+        }
+        fun balde(p: Int) = ((p shr 20) and 0xF shl 8) or ((p shr 12) and 0xF shl 4) or ((p shr 4) and 0xF)
+        val contagem = HashMap<Int, Int>()
+        var opacos = 0
+        for (p in px) {
+            if (p ushr 24 < 128) continue
+            opacos++
+            val b = balde(p)
+            contagem[b] = (contagem[b] ?: 0) + 1
+        }
+        if (opacos == 0) return
+        fun longe(p: Int, r: Int, g: Int, b: Int) =
+            kotlin.math.abs(((p shr 16) and 0xFF) - r) + kotlin.math.abs(((p shr 8) and 0xFF) - g) + kotlin.math.abs((p and 0xFF) - b)
+
+        val dominante = contagem.maxByOrNull { it.value }!!
+        if (dominante.value > opacos * 0.30f) {
+            // a cor da placa: a media dos pixels do balde mais comum
+            var r = 0L; var g = 0L; var b = 0L; var q = 0
+            for (p in px) if (p ushr 24 >= 128 && balde(p) == dominante.key) { r += (p shr 16) and 0xFF; g += (p shr 8) and 0xFF; b += p and 0xFF; q++ }
+            val R = (r / q).toInt(); val G = (g / q).toInt(); val B = (b / q).toInt()
+            var cobre = 0
+            for (k in px.indices) {
+                val a = px[k] ushr 24
+                if (a < 40) { alfa[k] = 0; continue }
+                val v = ((longe(px[k], R, G, B) - 40) * 255 / 110).coerceIn(0, 255) * a / 255
+                alfa[k] = v
+                if (v > 128) cobre++
+            }
+            // sobrou um desenho de verdade (nem quase nada, nem quase tudo)? entao serve
+            if (cobre > opacos * 0.03f && cobre < opacos * 0.85f) return
+        }
+        if (opacos > n * n * 0.5f) {
+            // forma cheia com degrade: o desenho costuma ser bem mais claro (ou escuro) que o
+            // fundo, entao fica o que foge do brilho do meio
+            fun brilho(p: Int) = (((p shr 16) and 0xFF) * 3 + ((p shr 8) and 0xFF) * 6 + (p and 0xFF)) / 10
+            val brilhos = IntArray(256)
+            for (p in px) if (p ushr 24 >= 128) brilhos[brilho(p)]++
+            var meio = 0; var acumulado = 0
+            while (meio < 255 && acumulado + brilhos[meio] < opacos / 2) { acumulado += brilhos[meio]; meio++ }
+            var cobre = 0
+            for (k in px.indices) {
+                val a = px[k] ushr 24
+                val v = if (a < 40) 0 else ((kotlin.math.abs(brilho(px[k]) - meio) - 55) * 255 / 50).coerceIn(0, 255) * a / 255
+                alfa[k] = v
+                if (v > 128) cobre++
+            }
+            if (cobre > opacos * 0.03f && cobre < opacos * 0.7f) return
+        }
+        // logo solto (ou nada deu certo): a silhueta
+        for (k in px.indices) alfa[k] = px[k] ushr 24
+    }
+
+    /** Monta o desenho branco a partir do alfa, recortado e centrado: todos do mesmo tamanho. */
+    private fun doAlfa(alfa: IntArray): Bitmap {
+        val n = TAMANHO
+        val maior = alfa.max()
+        if (maior in 41..239) for (k in alfa.indices) alfa[k] = alfa[k] * 255 / maior
+        var x0 = n; var y0 = n; var x1 = -1; var y1 = -1
+        for (y in 0 until n) for (x in 0 until n) if (alfa[y * n + x] > 40) {
+            if (x < x0) x0 = x
+            if (x > x1) x1 = x
+            if (y < y0) y0 = y
+            if (y > y1) y1 = y
+        }
+        val bruto = Bitmap.createBitmap(IntArray(n * n) { (alfa[it] shl 24) or 0xFFFFFF }, n, n, Bitmap.Config.ARGB_8888)
+        if (x1 < x0 || y1 < y0) return bruto
+        val saida = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val w = x1 - x0 + 1; val h = y1 - y0 + 1
+        val f = n * 0.80f / maxOf(w, h)
+        val lw = w * f; val lh = h * f
+        Canvas(saida).drawBitmap(
+            bruto,
+            android.graphics.Rect(x0, y0, x1 + 1, y1 + 1),
+            android.graphics.RectF((n - lw) / 2f, (n - lh) / 2f, (n + lw) / 2f, (n + lh) / 2f),
+            android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG or android.graphics.Paint.ANTI_ALIAS_FLAG),
+        )
+        return saida
     }
 
     private fun cinza(contexto: Context, app: AppInfo): ImageBitmap {

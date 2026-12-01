@@ -46,7 +46,7 @@ class Preferencias(contexto: Context) {
      * ligado os icones em linha (0.18) continua com eles.
      */
     var estiloIcones: String
-        get() = prefs.getString("estilo_icones", null) ?: if (prefs.getBoolean("icones_linha", false)) "LINHA" else "ORIGINAL"
+        get() = prefs.getString("estilo_icones", null) ?: "LINHA"
         set(v) = prefs.edit().putString("estilo_icones", v).apply()
 
     /**
