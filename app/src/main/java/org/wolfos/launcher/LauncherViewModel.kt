@@ -87,6 +87,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             p.edit().putBoolean("icones_029", true).apply()
             pr.estiloIcones = "LINHA"
         }
+        // 0.30: os icones vivos (placa na cor do app, todos no mesmo formato). Aplica uma vez.
+        if (!p.getBoolean("icones_030", false)) {
+            p.edit().putBoolean("icones_030", true).apply()
+            pr.estiloIcones = "VIVOS"
+        }
     }
 
     // ---- os apps: como o Android entrega, com os nomes trocados, e sem os escondidos

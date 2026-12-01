@@ -34,6 +34,7 @@ data class PacoteIcones(val pacote: String, val nome: String)
  * pequeno. O estilo vale para o launcher inteiro:
  * - ORIGINAL: o icone colorido do app;
  * - LINHA: todos numa cor so (branco): o icone tematico do app ou um desenho tirado dele;
+ * - VIVOS: todos no mesmo formato: uma placa na cor do proprio app (bem viva) e o desenho em branco;
  * - PALETA: o mesmo, pintado na cor da paleta na hora de desenhar;
  * - CINZA: o icone do app sem cor, suave;
  * - "pack:<pacote>": o desenho de um pacote de icones instalado.
@@ -69,7 +70,8 @@ object Icones {
         return withContext(Dispatchers.IO) {
             runCatching {
                 when {
-                    e == "LINHA" || e == "PALETA" -> emLinha(contexto, app)
+                    e == "LINHA" || e == "PALETA" -> emLinha(contexto, app, vivo = false)
+                    e == "VIVOS" -> emLinha(contexto, app, vivo = true)
                     e == "CINZA" -> cinza(contexto, app)
                     e.startsWith("pack:") -> doPacote(contexto, app, e.removePrefix("pack:")) ?: original(contexto, app)
                     else -> original(contexto, app)
@@ -86,7 +88,7 @@ object Icones {
      * monocromatica que o app entrega (Android 13+) ou, sem ela, um desenho tirado do
      * proprio icone ([glifo]). Os dois saem do mesmo tamanho.
      */
-    private fun emLinha(contexto: Context, app: AppInfo): ImageBitmap {
+    private fun emLinha(contexto: Context, app: AppInfo, vivo: Boolean): ImageBitmap {
         val d = contexto.packageManager.getActivityIcon(ComponentName(app.pacote, app.atividade))
         // mutate: o Android guarda os icones em cache, e o filtro nao pode vazar para o colorido
         val mono = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) (d as? AdaptiveIconDrawable)?.monochrome?.mutate() else null
@@ -102,10 +104,54 @@ object Icones {
             val px = IntArray(n * n)
             bmp.getPixels(px, 0, n, 0, 0, n, n)
             for (k in px.indices) alfa[k] = px[k] ushr 24
-        } else {
-            glifo(d, alfa)
+            // a cor vem do icone colorido (o desenho, da camada de uma cor)
+            val cor = if (vivo) glifo(d, IntArray(n * n)) else 0
+            return (if (vivo) placaViva(alfa, cor) else doAlfa(alfa)).asImageBitmap()
         }
-        return doAlfa(alfa).asImageBitmap()
+        val cor = glifo(d, alfa)
+        return (if (vivo) placaViva(alfa, cor) else doAlfa(alfa)).asImageBitmap()
+    }
+
+    /**
+     * O icone "vivo": uma placa arredondada igual para todos, num degrade da cor do app
+     * com a saturacao puxada, e o desenho por cima (branco; escuro se a placa for clara).
+     * Apps sem cor (preto/branco/cinza) ganham uma placa grafite.
+     */
+    private fun placaViva(alfa: IntArray, cor: Int): Bitmap {
+        val n = TAMANHO
+        val hsv = FloatArray(3)
+        android.graphics.Color.colorToHSV(cor, hsv)
+        if (hsv[1] < 0.18f) {
+            hsv[1] = 0.10f; hsv[2] = 0.20f
+        } else {
+            hsv[1] = hsv[1].coerceIn(0.68f, 0.96f)
+            hsv[2] = hsv[2].coerceIn(0.66f, 0.95f)
+        }
+        val c1 = android.graphics.Color.HSVToColor(hsv)
+        val c2 = android.graphics.Color.HSVToColor(floatArrayOf((hsv[0] + 22f) % 360f, hsv[1], hsv[2] * 0.78f))
+        val saida = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888)
+        val tela = Canvas(saida)
+        val tinta = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG or android.graphics.Paint.FILTER_BITMAP_FLAG)
+        tinta.shader = android.graphics.LinearGradient(0f, 0f, n.toFloat(), n.toFloat(), c1, c2, android.graphics.Shader.TileMode.CLAMP)
+        val margem = n * 0.03f
+        tela.drawRoundRect(margem, margem, n - margem, n - margem, n * 0.27f, n * 0.27f, tinta)
+        tinta.shader = null
+        // placa clara (amarelo, ciano claro): o desenho escuro le melhor que o branco
+        val brilho = (android.graphics.Color.red(c1) * 3 + android.graphics.Color.green(c1) * 6 + android.graphics.Color.blue(c1)) / 10
+        if (brilho > 185) tinta.colorFilter = PorterDuffColorFilter(0xFF16181D.toInt(), PorterDuff.Mode.SRC_IN)
+        val dentro = n * 0.19f
+        tela.drawBitmap(doAlfa(alfa), null, android.graphics.RectF(dentro, dentro, n - dentro, n - dentro), tinta)
+        return saida
+    }
+
+    /** A cor media dos pixels opacos que sao (ou nao sao) do desenho. */
+    private fun corMedia(px: IntArray, alfa: IntArray, doDesenho: Boolean): Int {
+        var r = 0L; var g = 0L; var b = 0L; var q = 0
+        for (k in px.indices) {
+            if (px[k] ushr 24 < 128 || (alfa[k] > 128) != doDesenho) continue
+            r += (px[k] shr 16) and 0xFF; g += (px[k] shr 8) and 0xFF; b += px[k] and 0xFF; q++
+        }
+        return if (q == 0) android.graphics.Color.DKGRAY else android.graphics.Color.rgb((r / q).toInt(), (g / q).toInt(), (b / q).toInt())
     }
 
     /**
@@ -113,8 +159,9 @@ object Icones {
      * - o icone tem uma "placa" de fundo de uma cor (a maioria): fica o que e diferente dela;
      * - e uma forma cheia com degrade (sem cor dominante): fica o que foge da cor media;
      * - e um logo solto sobre o transparente: fica a silhueta.
+     * Devolve a cor do app (a da placa; se ela for branca/preta, a do desenho).
      */
-    private fun glifo(d: Drawable, alfa: IntArray) {
+    private fun glifo(d: Drawable, alfa: IntArray): Int {
         val n = TAMANHO
         val px = IntArray(n * n)
         d.toBitmap(n, n).let { b ->
@@ -129,7 +176,7 @@ object Icones {
             val b = balde(p)
             contagem[b] = (contagem[b] ?: 0) + 1
         }
-        if (opacos == 0) return
+        if (opacos == 0) return android.graphics.Color.DKGRAY
         fun longe(p: Int, r: Int, g: Int, b: Int) =
             kotlin.math.abs(((p shr 16) and 0xFF) - r) + kotlin.math.abs(((p shr 8) and 0xFF) - g) + kotlin.math.abs((p and 0xFF) - b)
 
@@ -148,7 +195,11 @@ object Icones {
                 if (v > 128) cobre++
             }
             // sobrou um desenho de verdade (nem quase nada, nem quase tudo)? entao serve
-            if (cobre > opacos * 0.03f && cobre < opacos * 0.85f) return
+            if (cobre > opacos * 0.03f && cobre < opacos * 0.85f) {
+                val hsv = FloatArray(3)
+                android.graphics.Color.RGBToHSV(R, G, B, hsv)
+                return if (hsv[1] < 0.18f) corMedia(px, alfa, true) else android.graphics.Color.rgb(R, G, B)
+            }
         }
         if (opacos > n * n * 0.5f) {
             // forma cheia com degrade: o desenho costuma ser bem mais claro (ou escuro) que o
@@ -165,10 +216,11 @@ object Icones {
                 alfa[k] = v
                 if (v > 128) cobre++
             }
-            if (cobre > opacos * 0.03f && cobre < opacos * 0.7f) return
+            if (cobre > opacos * 0.03f && cobre < opacos * 0.7f) return corMedia(px, alfa, false)
         }
         // logo solto (ou nada deu certo): a silhueta
         for (k in px.indices) alfa[k] = px[k] ushr 24
+        return corMedia(px, alfa, true)
     }
 
     /** Monta o desenho branco a partir do alfa, recortado e centrado: todos do mesmo tamanho. */
