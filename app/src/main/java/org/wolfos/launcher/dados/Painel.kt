@@ -9,15 +9,16 @@ import android.provider.AlarmClock
 import androidx.compose.runtime.Immutable
 
 /** As partes do Painel (deslizar para a esquerda), na ordem padrao. */
-enum class PartePainel(val titulo: String, /** Da para escolher o tamanho (P, M, G). */ val temTamanho: Boolean = false) {
-    CLIMA_BATERIA("Clima e bateria"),
-    CONTROLES("Controles rápidos"),
-    TIMER("Timer"),
-    MUSICA("Música"),
-    NOTAS("Notas e tarefas", true),
-    AGENDA("Próximos compromissos", true),
+enum class PartePainel(val titulo: String, /** Da para escolher o tamanho (P, M, G). */ val temTamanho: Boolean = false, /** Comeca escondida. */ val escondidaPadrao: Boolean = false) {
+    ENERGIA("Bateria, lanterna e Não perturbe"),
+    SOM_LUZ("Volume e brilho"),
+    ATALHOS("Girar, Caça, Internet e Scanner"),
+    TIMER_CALCULO("Timer e calculadora"),
+    NOTAS("Anotar", true),
+    COPIADO("Copiado"),
     CASA("Casa inteligente", true),
-    ARMAZENAMENTO("Armazenamento"),
+    MUSICA("Música", escondidaPadrao = true),
+    AGENDA("Próximos compromissos", true, escondidaPadrao = true),
     WIDGETS("Widgets do Android"),
 }
 
@@ -41,13 +42,15 @@ class ArrumacaoPainel(contexto: Context) {
     private val prefs = contexto.getSharedPreferences("painel", Context.MODE_PRIVATE)
 
     fun ordem(): List<PartePainel> {
-        val salvas = prefs.getString("ordem", null)?.split(',')?.mapNotNull { n -> PartePainel.entries.firstOrNull { it.name == n } }.orEmpty()
+        val salvas = prefs.getString("ordem_b", null)?.split(',')?.mapNotNull { n -> PartePainel.entries.firstOrNull { it.name == n } }.orEmpty()
         // partes novas (de versoes futuras) entram no fim
         return salvas + PartePainel.entries.filter { it !in salvas }
     }
 
+    /** O Painel em blocos (0.34) comeca do zero: musica e agenda escondidas (ja estao na tela inicial). */
     fun escondidas(): Set<PartePainel> =
-        prefs.getStringSet("escondidas", emptySet()).orEmpty().mapNotNull { n -> PartePainel.entries.firstOrNull { it.name == n } }.toSet()
+        prefs.getStringSet("escondidas_b", null)?.mapNotNull { n -> PartePainel.entries.firstOrNull { it.name == n } }?.toSet()
+            ?: PartePainel.entries.filter { it.escondidaPadrao }.toSet()
 
     fun mover(p: PartePainel, passo: Int) {
         val l = ordem().toMutableList()
@@ -55,7 +58,7 @@ class ArrumacaoPainel(contexto: Context) {
         val j = i + passo
         if (i < 0 || j !in l.indices) return
         l[i] = l[j].also { l[j] = l[i] }
-        prefs.edit().putString("ordem", l.joinToString(",") { it.name }).apply()
+        prefs.edit().putString("ordem_b", l.joinToString(",") { it.name }).apply()
     }
 
     /** O tamanho de cada parte: 0 = pequeno, 1 = medio, 2 = grande. */
@@ -65,7 +68,7 @@ class ArrumacaoPainel(contexto: Context) {
 
     fun alternar(p: PartePainel) {
         val e = escondidas()
-        prefs.edit().putStringSet("escondidas", (if (p in e) e - p else e + p).map { it.name }.toSet()).apply()
+        prefs.edit().putStringSet("escondidas_b", (if (p in e) e - p else e + p).map { it.name }.toSet()).apply()
     }
 }
 
